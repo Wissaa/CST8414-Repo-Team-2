@@ -1,0 +1,8 @@
+   bin/
+   obj/
+   .vs/
+   .idea/
+   build/
+   .gradle/
+   local.properties
+   *.user
