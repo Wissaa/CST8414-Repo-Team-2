@@ -1,12 +1,14 @@
 package com.example.appliedreseachproject
 
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
+import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
@@ -14,9 +16,11 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.progressindicator.LinearProgressIndicator
 import java.io.File
 import java.io.FileOutputStream
 
@@ -27,6 +31,10 @@ class SuiteTasksActivity : AppCompatActivity() {
     }
 
     private lateinit var tvProgress: TextView
+    private lateinit var tvProgressPercent: TextView
+    private lateinit var progressTasks: LinearProgressIndicator
+    private lateinit var btnSaveProgress: MaterialButton
+    private var reviewMode = false
     private var suite: Suite? = null
     private var activeTaskForPhoto: HousekeepingTask? = null
     private lateinit var adapter: TaskAdapter
@@ -68,27 +76,47 @@ class SuiteTasksActivity : AppCompatActivity() {
         val tvTitle = findViewById<TextView>(R.id.tvSuiteTitle)
         val tvAddress = findViewById<TextView>(R.id.tvSuiteAddress)
         tvProgress = findViewById(R.id.tvProgress)
+        tvProgressPercent = findViewById(R.id.tvProgressPercent)
+        progressTasks = findViewById(R.id.progressTasks)
         val rvTasks = findViewById<RecyclerView>(R.id.rvTasks)
-        val btnSaveProgress = findViewById<MaterialButton>(R.id.btnSaveProgress)
+        btnSaveProgress = findViewById(R.id.btnSaveProgress)
 
         val currentSuite = suite
         if (currentSuite == null) {
-            Toast.makeText(this, "Suite not found", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.msg_suite_not_found), Toast.LENGTH_SHORT).show()
             finish()
             return
         }
 
         tvTitle.text = currentSuite.name
         tvAddress.text = currentSuite.address
+        PriorityUi.bind(findViewById(R.id.tvPriority), currentSuite.priority)
 
         btnBack.setOnClickListener {
             finish()
         }
 
-        val isReadOnly = currentSuite.isCompleted
+        // Managers never edit the checklist. They only inspect submitted work.
+        val isManager = SessionManager.isManager(this)
+        val isReadOnly = currentSuite.isCompleted || isManager
+        reviewMode = isManager && currentSuite.isAwaitingInspection
 
-        if (isReadOnly) {
+        val btnReturn = findViewById<MaterialButton>(R.id.btnReturn)
+        if (reviewMode) {
+            btnSaveProgress.text = getString(R.string.btn_approve)
+            btnSaveProgress.backgroundTintList =
+                ColorStateList.valueOf(ContextCompat.getColor(this, R.color.success_green))
+            btnReturn.visibility = View.VISIBLE
+            btnReturn.setOnClickListener { showReturnDialog(currentSuite) }
+        } else if (isReadOnly) {
             btnSaveProgress.visibility = View.GONE
+        }
+
+        val returnNote = currentSuite.returnNote
+        if (!isManager && !currentSuite.isCompleted && returnNote != null) {
+            val tvReturnNote = findViewById<TextView>(R.id.tvReturnNote)
+            tvReturnNote.text = getString(R.string.label_return_note, returnNote)
+            tvReturnNote.visibility = View.VISIBLE
         }
 
         adapter = TaskAdapter(
@@ -113,26 +141,25 @@ class SuiteTasksActivity : AppCompatActivity() {
 
         btnSaveProgress.setOnClickListener {
             val allCompleted = currentSuite.tasks.all { it.isCompleted }
-            if (allCompleted) {
-                SuiteRepository.markSuiteCompleted(currentSuite.id)
+            if (reviewMode) {
+                SuiteRepository.approveSuite(currentSuite.id)
                 Toast.makeText(
                     this,
-                    getString(R.string.msg_suite_completed_moved, currentSuite.name),
+                    getString(R.string.msg_suite_approved, currentSuite.name),
                     Toast.LENGTH_LONG
                 ).show()
-
-                // Return directly to the Main Menu (MainActivity)
-                val intent = Intent(this, MainActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                }
-                startActivity(intent)
                 finish()
+            } else if (allCompleted) {
+                confirmComplete(currentSuite)
             } else {
-                val completedCount = currentSuite.tasks.count { it.isCompleted }
-                val totalCount = currentSuite.tasks.size
+                SuiteRepository.save()
                 Toast.makeText(
                     this,
-                    getString(R.string.msg_tasks_saved, completedCount, totalCount),
+                    getString(
+                        R.string.msg_tasks_saved,
+                        currentSuite.completedTaskCount,
+                        currentSuite.tasks.size
+                    ),
                     Toast.LENGTH_SHORT
                 ).show()
                 finish()
@@ -140,11 +167,90 @@ class SuiteTasksActivity : AppCompatActivity() {
         }
     }
 
+    override fun onPause() {
+        super.onPause()
+        // Ticks and photos are kept even if the user leaves without pressing save.
+        SuiteRepository.save()
+    }
+
+    private fun showReturnDialog(currentSuite: Suite) {
+        val input = EditText(this)
+        input.hint = getString(R.string.hint_return_note)
+        val padding = (20 * resources.displayMetrics.density).toInt()
+        val container = android.widget.FrameLayout(this)
+        container.setPadding(padding, padding / 2, padding, 0)
+        container.addView(input)
+
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.dialog_return_title, currentSuite.name))
+            .setView(container)
+            .setPositiveButton(getString(R.string.btn_return)) { _, _ ->
+                val note = input.text.toString().trim()
+                if (note.isEmpty()) {
+                    Toast.makeText(
+                        this,
+                        getString(R.string.error_note_required),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    SuiteRepository.returnSuite(currentSuite.id, note)
+                    Toast.makeText(
+                        this,
+                        getString(R.string.msg_suite_returned, currentSuite.name),
+                        Toast.LENGTH_LONG
+                    ).show()
+                    finish()
+                }
+            }
+            .setNegativeButton(getString(R.string.btn_cancel), null)
+            .show()
+    }
+
+    private fun confirmComplete(currentSuite: Suite) {
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.dialog_complete_title, currentSuite.name))
+            .setMessage(getString(R.string.dialog_complete_message))
+            .setPositiveButton(getString(R.string.btn_confirm)) { _, _ ->
+                SuiteRepository.markSuiteCompleted(currentSuite.id)
+                Toast.makeText(
+                    this,
+                    getString(R.string.msg_suite_completed_moved, currentSuite.name),
+                    Toast.LENGTH_LONG
+                ).show()
+
+                // Return directly to the dashboard
+                val intent = Intent(this, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                }
+                startActivity(intent)
+                finish()
+            }
+            .setNegativeButton(getString(R.string.btn_cancel), null)
+            .show()
+    }
+
     private fun updateProgressText() {
         val currentSuite = suite ?: return
         val completed = currentSuite.tasks.count { it.isCompleted }
         val total = currentSuite.tasks.size
+        val percent = currentSuite.progressPercent
         tvProgress.text = getString(R.string.progress_tasks, completed, total)
+        tvProgressPercent.text = getString(R.string.label_percent, percent)
+        progressTasks.setProgressCompat(percent, true)
+
+        val allDone = total > 0 && completed == total
+        if (!reviewMode) {
+            btnSaveProgress.text = getString(
+                if (allDone) R.string.btn_complete_suite else R.string.btn_save_only
+            )
+        }
+        val color = ContextCompat.getColor(
+            this,
+            if (allDone) R.color.success_green else R.color.brand_primary
+        )
+        progressTasks.setIndicatorColor(color)
+        tvProgressPercent.setTextColor(color)
+        btnSaveProgress.backgroundTintList = ColorStateList.valueOf(color)
     }
 
     private fun showPhotoOptionsDialog(task: HousekeepingTask) {
@@ -168,7 +274,7 @@ class SuiteTasksActivity : AppCompatActivity() {
         val photoUriStr = task.photoUri ?: return
         val file = File(photoUriStr)
         if (!file.exists()) {
-            Toast.makeText(this, "Photo file not found", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.msg_photo_not_found), Toast.LENGTH_SHORT).show()
             return
         }
 

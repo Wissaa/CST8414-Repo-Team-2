@@ -9,6 +9,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.chip.ChipGroup
 
 class AddSuiteActivity : AppCompatActivity() {
 
@@ -16,6 +17,7 @@ class AddSuiteActivity : AppCompatActivity() {
     private lateinit var etSuiteAddress: EditText
     private lateinit var etTaskTitle: EditText
     private lateinit var containerTasksList: LinearLayout
+    private lateinit var chipGroupPriority: ChipGroup
     private val manualTasks = mutableListOf<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -27,6 +29,7 @@ class AddSuiteActivity : AppCompatActivity() {
         etSuiteAddress = findViewById(R.id.etSuiteAddress)
         etTaskTitle = findViewById(R.id.etTaskTitle)
         containerTasksList = findViewById(R.id.containerTasksList)
+        chipGroupPriority = findViewById(R.id.chipGroupPriority)
         val btnAddTask = findViewById<MaterialButton>(R.id.btnAddTask)
         val btnLoadDefaultTasks = findViewById<MaterialButton>(R.id.btnLoadDefaultTasks)
         val btnCreateSuite = findViewById<MaterialButton>(R.id.btnCreateSuite)
@@ -113,6 +116,12 @@ class AddSuiteActivity : AppCompatActivity() {
             return
         }
 
+        val priority = when (chipGroupPriority.checkedChipId) {
+            R.id.chipUrgent -> Priority.URGENT
+            R.id.chipHigh -> Priority.HIGH
+            else -> Priority.NORMAL
+        }
+
         val suiteId = "suite_${System.currentTimeMillis()}"
         val housekeepingTasks = manualTasks.mapIndexed { i, title ->
             HousekeepingTask(id = "${suiteId}_$i", title = title, isCompleted = false)
@@ -123,7 +132,9 @@ class AddSuiteActivity : AppCompatActivity() {
             name = name,
             address = address,
             isCompleted = false,
-            tasks = housekeepingTasks
+            tasks = housekeepingTasks,
+            priority = priority,
+            assignedTo = findViewById<EditText>(R.id.etAssignTo).text.toString().trim()
         )
 
         SuiteRepository.addSuite(newSuite)
