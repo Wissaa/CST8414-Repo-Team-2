@@ -62,6 +62,31 @@ object SuiteRepository {
             s.put("approved", suite.isApproved)
             if (suite.returnNote != null) s.put("returnNote", suite.returnNote)
             s.put("assignedTo", suite.assignedTo)
+            s.put("managerNote", suite.managerNote)
+            s.put("housekeeperNote", suite.housekeeperNote)
+
+            val issuesArray = JSONArray()
+            for (issue in suite.issues) {
+                val o = JSONObject()
+                o.put("id", issue.id)
+                o.put("category", issue.category)
+                o.put("severity", issue.severity)
+                o.put("description", issue.description)
+                o.put("createdAt", issue.createdAt)
+                o.put("resolved", issue.isResolved)
+                issuesArray.put(o)
+            }
+            s.put("issues", issuesArray)
+
+            val inventoryArray = JSONArray()
+            for (item in suite.inventory) {
+                val o = JSONObject()
+                o.put("name", item.name)
+                o.put("expected", item.expected)
+                o.put("counted", item.counted)
+                inventoryArray.put(o)
+            }
+            s.put("inventory", inventoryArray)
             s.put("tasks", tasksArray)
             array.put(s)
         }
@@ -86,6 +111,42 @@ object SuiteRepository {
                     )
                 )
             }
+            val issues = mutableListOf<Issue>()
+            val issuesArray = s.optJSONArray("issues")
+            if (issuesArray != null) {
+                for (j in 0 until issuesArray.length()) {
+                    val o = issuesArray.getJSONObject(j)
+                    issues.add(
+                        Issue(
+                            id = o.getString("id"),
+                            category = o.getString("category"),
+                            severity = o.getString("severity"),
+                            description = o.getString("description"),
+                            createdAt = o.optLong("createdAt", 0L),
+                            isResolved = o.optBoolean("resolved", false)
+                        )
+                    )
+                }
+            }
+
+            // Suites saved before inventory existed get the default list.
+            val inventory = mutableListOf<InventoryItem>()
+            val inventoryArray = s.optJSONArray("inventory")
+            if (inventoryArray != null) {
+                for (j in 0 until inventoryArray.length()) {
+                    val o = inventoryArray.getJSONObject(j)
+                    inventory.add(
+                        InventoryItem(
+                            name = o.getString("name"),
+                            expected = o.getInt("expected"),
+                            counted = o.getInt("counted")
+                        )
+                    )
+                }
+            } else {
+                inventory.addAll(defaultInventory())
+            }
+
             val priority = try {
                 Priority.valueOf(s.optString("priority", Priority.NORMAL.name))
             } catch (e: IllegalArgumentException) {
@@ -102,7 +163,11 @@ object SuiteRepository {
                     completedAt = if (s.has("completedAt")) s.getLong("completedAt") else null,
                     isApproved = s.optBoolean("approved", false),
                     returnNote = if (s.has("returnNote")) s.getString("returnNote") else null,
-                    assignedTo = s.optString("assignedTo", "")
+                    assignedTo = s.optString("assignedTo", ""),
+                    managerNote = s.optString("managerNote", ""),
+                    housekeeperNote = s.optString("housekeeperNote", ""),
+                    issues = issues,
+                    inventory = inventory
                 )
             )
         }
@@ -119,27 +184,41 @@ object SuiteRepository {
         HousekeepingTask("${prefix}_7", "Restock toiletries and complimentary items")
     )
 
+    /** Standard supplies every suite should have. Counts start at the expected amount. */
+    fun defaultInventory(): MutableList<InventoryItem> = mutableListOf(
+        InventoryItem("Bath towels", 4, 4),
+        InventoryItem("Hand towels", 2, 2),
+        InventoryItem("Bed sheet sets", 2, 2),
+        InventoryItem("Toilet paper rolls", 4, 4),
+        InventoryItem("Soap bars", 2, 2),
+        InventoryItem("Shampoo bottles", 2, 2)
+    )
+
     private fun seedSuites(): List<Suite> = listOf(
         Suite(
             id = "suite_1",
             name = "Suite 1",
             address = "101 Ocean Drive, Suite 1",
             tasks = defaultTasks("1"),
-            priority = Priority.URGENT
+            priority = Priority.URGENT,
+            managerNote = "Guest arrives at 3 pm. Extra crib needed.",
+            inventory = defaultInventory()
         ),
         Suite(
             id = "suite_2",
             name = "Suite 2",
             address = "204 Sunset Blvd, Suite 2",
             tasks = defaultTasks("2"),
-            priority = Priority.NORMAL
+            priority = Priority.NORMAL,
+            inventory = defaultInventory()
         ),
         Suite(
             id = "suite_3",
             name = "Suite 3",
             address = "37 Harbour Street, Suite 3",
             tasks = defaultTasks("3"),
-            priority = Priority.HIGH
+            priority = Priority.HIGH,
+            inventory = defaultInventory()
         )
     )
 
@@ -163,6 +242,8 @@ object SuiteRepository {
         return suites.filter { it.isCompleted && it.isApproved }
             .sortedByDescending { it.completedAt ?: 0L }
     }
+
+    fun getAllSuites(): List<Suite> = suites.toList()
 
     fun getSuiteById(id: String): Suite? {
         return suites.find { it.id == id }

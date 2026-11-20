@@ -35,6 +35,8 @@ class SuiteTasksActivity : AppCompatActivity() {
     private lateinit var progressTasks: LinearProgressIndicator
     private lateinit var btnSaveProgress: MaterialButton
     private var reviewMode = false
+    private lateinit var btnProblems: MaterialButton
+    private lateinit var btnInventory: MaterialButton
     private var suite: Suite? = null
     private var activeTaskForPhoto: HousekeepingTask? = null
     private lateinit var adapter: TaskAdapter
@@ -80,6 +82,8 @@ class SuiteTasksActivity : AppCompatActivity() {
         progressTasks = findViewById(R.id.progressTasks)
         val rvTasks = findViewById<RecyclerView>(R.id.rvTasks)
         btnSaveProgress = findViewById(R.id.btnSaveProgress)
+        btnProblems = findViewById(R.id.btnProblems)
+        btnInventory = findViewById(R.id.btnInventory)
 
         val currentSuite = suite
         if (currentSuite == null) {
@@ -112,6 +116,29 @@ class SuiteTasksActivity : AppCompatActivity() {
             btnSaveProgress.visibility = View.GONE
         }
 
+        btnProblems.setOnClickListener {
+            val intent = Intent(this, CasesActivity::class.java)
+            intent.putExtra(CasesActivity.EXTRA_SUITE_ID, currentSuite.id)
+            startActivity(intent)
+        }
+        btnInventory.setOnClickListener {
+            val intent = Intent(this, InventoryActivity::class.java)
+            intent.putExtra(InventoryActivity.EXTRA_SUITE_ID, currentSuite.id)
+            startActivity(intent)
+        }
+
+        if (currentSuite.managerNote.isNotBlank()) {
+            val tvManagerNote = findViewById<TextView>(R.id.tvManagerNote)
+            tvManagerNote.text = getString(R.string.label_manager_note, currentSuite.managerNote)
+            tvManagerNote.visibility = View.VISIBLE
+        }
+        if (currentSuite.isCompleted && currentSuite.housekeeperNote.isNotBlank()) {
+            val tvHousekeeperNote = findViewById<TextView>(R.id.tvHousekeeperNote)
+            tvHousekeeperNote.text =
+                getString(R.string.label_housekeeper_note, currentSuite.housekeeperNote)
+            tvHousekeeperNote.visibility = View.VISIBLE
+        }
+
         val returnNote = currentSuite.returnNote
         if (!isManager && !currentSuite.isCompleted && returnNote != null) {
             val tvReturnNote = findViewById<TextView>(R.id.tvReturnNote)
@@ -141,7 +168,14 @@ class SuiteTasksActivity : AppCompatActivity() {
 
         btnSaveProgress.setOnClickListener {
             val allCompleted = currentSuite.tasks.all { it.isCompleted }
-            if (reviewMode) {
+            if (reviewMode && currentSuite.openIssueCount > 0) {
+                // A suite cannot be Ready for Arrival while a problem is still open.
+                Toast.makeText(
+                    this,
+                    getString(R.string.msg_close_cases_first),
+                    Toast.LENGTH_LONG
+                ).show()
+            } else if (reviewMode) {
                 SuiteRepository.approveSuite(currentSuite.id)
                 Toast.makeText(
                     this,
@@ -164,6 +198,19 @@ class SuiteTasksActivity : AppCompatActivity() {
                 ).show()
                 finish()
             }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Counts can change while the Problems or Inventory screen was open.
+        val currentSuite = suite ?: return
+        btnProblems.text = getString(R.string.btn_problems, currentSuite.issues.size)
+        val low = currentSuite.lowItemCount
+        btnInventory.text = if (low > 0) {
+            getString(R.string.btn_inventory_low, low)
+        } else {
+            getString(R.string.btn_inventory)
         }
     }
 
@@ -207,10 +254,19 @@ class SuiteTasksActivity : AppCompatActivity() {
     }
 
     private fun confirmComplete(currentSuite: Suite) {
+        val noteInput = EditText(this)
+        noteInput.hint = getString(R.string.hint_housekeeper_note)
+        val padding = (20 * resources.displayMetrics.density).toInt()
+        val container = android.widget.FrameLayout(this)
+        container.setPadding(padding, 0, padding, 0)
+        container.addView(noteInput)
+
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.dialog_complete_title, currentSuite.name))
             .setMessage(getString(R.string.dialog_complete_message))
+            .setView(container)
             .setPositiveButton(getString(R.string.btn_confirm)) { _, _ ->
+                currentSuite.housekeeperNote = noteInput.text.toString().trim()
                 SuiteRepository.markSuiteCompleted(currentSuite.id)
                 Toast.makeText(
                     this,

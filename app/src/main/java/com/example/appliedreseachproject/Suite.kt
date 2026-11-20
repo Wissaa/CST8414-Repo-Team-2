@@ -11,6 +11,23 @@ enum class Priority {
  *  - ready:     isCompleted = true, isApproved = true (Ready for Arrival)
  * A manager can return submitted work, which makes it assigned again with a [returnNote].
  */
+/** A problem the housekeeper found in a suite (damage, maintenance, missing item). */
+data class Issue(
+    val id: String,
+    val category: String,
+    val severity: String,
+    val description: String,
+    val createdAt: Long,
+    var isResolved: Boolean = false
+)
+
+/** One line of the inventory count. A count below [expected] is a supply request. */
+data class InventoryItem(
+    val name: String,
+    val expected: Int,
+    var counted: Int
+)
+
 data class Suite(
     val id: String,
     val name: String,
@@ -21,8 +38,18 @@ data class Suite(
     var completedAt: Long? = null,
     var isApproved: Boolean = false,
     var returnNote: String? = null,
-    val assignedTo: String = ""
+    val assignedTo: String = "",
+    val managerNote: String = "",
+    var housekeeperNote: String = "",
+    val issues: MutableList<Issue> = mutableListOf(),
+    val inventory: MutableList<InventoryItem> = mutableListOf()
 ) {
+    val openIssueCount: Int
+        get() = issues.count { !it.isResolved }
+
+    val lowItemCount: Int
+        get() = inventory.count { it.counted < it.expected }
+
     val completedTaskCount: Int
         get() = tasks.count { it.isCompleted }
 

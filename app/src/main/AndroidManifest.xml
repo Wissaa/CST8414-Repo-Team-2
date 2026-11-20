@@ -44,6 +44,14 @@
             android:label="@string/title_completed_suites" />
 
         <activity
+            android:name=".CasesActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".InventoryActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".SuiteTasksActivity"
             android:exported="false" />
 

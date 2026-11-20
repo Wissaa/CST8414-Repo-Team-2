@@ -20,6 +20,7 @@ import java.util.Date
 class MainActivity : AppCompatActivity() {
 
     private lateinit var tvReviewTitle: TextView
+    private lateinit var tvCasesTitle: TextView
     private lateinit var tvAssignedTitle: TextView
     private lateinit var tvAssignedSub: TextView
     private lateinit var tvCompletedTitle: TextView
@@ -37,6 +38,7 @@ class MainActivity : AppCompatActivity() {
         isManager = SessionManager.isManager(this)
 
         tvReviewTitle = findViewById(R.id.tvReviewTitle)
+        tvCasesTitle = findViewById(R.id.tvCasesTitle)
         tvAssignedTitle = findViewById(R.id.tvAssignedTitle)
         tvAssignedSub = findViewById(R.id.tvAssignedSub)
         tvCompletedTitle = findViewById(R.id.tvCompletedTitle)
@@ -55,6 +57,11 @@ class MainActivity : AppCompatActivity() {
 
         // Manager-only actions
         btnReview.visibility = if (isManager) View.VISIBLE else View.GONE
+        val btnCases = findViewById<View>(R.id.btnCases)
+        btnCases.visibility = if (isManager) View.VISIBLE else View.GONE
+        btnCases.setOnClickListener {
+            startActivity(Intent(this, CasesActivity::class.java))
+        }
         btnAddSuite.visibility = if (isManager) View.VISIBLE else View.GONE
 
         if (isManager) {
@@ -106,6 +113,12 @@ class MainActivity : AppCompatActivity() {
                 R.string.action_review_title,
                 SuiteRepository.getSubmittedSuites().size
             )
+            var openCases = 0
+            for (suite in SuiteRepository.getAllSuites()) {
+                openCases += suite.openIssueCount
+                if (!suite.isApproved) openCases += suite.lowItemCount
+            }
+            tvCasesTitle.text = getString(R.string.action_cases_title, openCases)
             tvAssignedTitle.text = getString(R.string.action_in_progress_title, assignedCount)
             tvCompletedTitle.text = getString(
                 R.string.action_ready_title,

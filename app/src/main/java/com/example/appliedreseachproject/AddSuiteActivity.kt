@@ -134,7 +134,9 @@ class AddSuiteActivity : AppCompatActivity() {
             isCompleted = false,
             tasks = housekeepingTasks,
             priority = priority,
-            assignedTo = findViewById<EditText>(R.id.etAssignTo).text.toString().trim()
+            assignedTo = findViewById<EditText>(R.id.etAssignTo).text.toString().trim(),
+            managerNote = findViewById<EditText>(R.id.etManagerNote).text.toString().trim(),
+            inventory = SuiteRepository.defaultInventory()
         )
 
         SuiteRepository.addSuite(newSuite)
