@@ -1,0 +1,213 @@
+<resources>
+    <string name="app_name">Housekeeper</string>
+    <string name="title_housekeeper">Housekeeper</string>
+    <string name="title_assigned_suites">Assigned Suites</string>
+    <string name="title_completed_suites">Completed Suites</string>
+    <string name="title_add_suite">Add New Suite</string>
+    <string name="subtitle_welcome">Select an option below to proceed</string>
+
+    <string name="btn_add_suite">+ Add Suite</string>
+    <string name="btn_assigned_suites">Assigned Suites</string>
+    <string name="btn_assigned_suites_count">Assigned Suites (%1$d)</string>
+    <string name="btn_completed_suites">Completed Suites</string>
+    <string name="btn_completed_suites_count">Completed Suites (%1$d)</string>
+    <string name="btn_sync_server">Sync with Server</string>
+    <string name="btn_logout">Log out</string>
+    <string name="btn_back">Back</string>
+    <string name="btn_close">Close</string>
+    <string name="btn_cancel">Cancel</string>
+
+    <string name="btn_add_task">+ Add Task</string>
+    <string name="btn_load_default_tasks">+ Load Default Tasks</string>
+    <string name="btn_create_suite">Create Suite</string>
+    <string name="btn_remove_task">Remove Task</string>
+    <string name="btn_save_progress">Save &amp; Complete</string>
+    <string name="btn_add_photo">+ Photo</string>
+    <string name="btn_change_photo">Change Photo</string>
+    <string name="btn_view_photo">View Photo</string>
+
+    <string name="label_suite_tasks">Housekeeping Tasks</string>
+    <string name="hint_suite_name">Suite Name (e.g. Suite 3)</string>
+    <string name="hint_suite_address">Street Address (e.g. 500 Ocean Ave)</string>
+    <string name="hint_task_title">Enter task description&#8230;</string>
+
+    <string name="task_strip_bed">Strip bed linens and remake with fresh sheets</string>
+    <string name="task_clean_bathroom">Disinfect and scrub bathroom &amp; mirrors</string>
+    <string name="task_replace_towels">Replace used bath towels and washcloths</string>
+    <string name="task_vacuum_mop">Vacuum carpets and mop hard surface floors</string>
+    <string name="task_dust_surfaces">Dust furniture, TV, and window sills</string>
+    <string name="task_empty_trash">Empty trash cans and replace liners</string>
+    <string name="task_restock_amenities">Restock toiletries and complimentary items</string>
+
+    <string name="dialog_attach_photo_title">Attach Photo for %1$s</string>
+    <string name="option_take_photo">Take Photo with Camera</string>
+    <string name="option_choose_from_files">Choose from Files / Gallery</string>
+    <string name="status_photo_attached">Photo Attached</string>
+    <string name="desc_task_photo">Task Photo</string>
+
+    <string name="suite_1">Suite 1</string>
+    <string name="suite_2">Suite 2</string>
+    <string name="address_suite_1">101 Ocean Drive, Suite 1</string>
+    <string name="address_suite_2">204 Sunset Blvd, Suite 2</string>
+
+    <string name="progress_tasks">%1$d of %2$d Tasks Completed</string>
+    <string name="msg_tasks_saved">Saved! %1$d of %2$d tasks completed.</string>
+    <string name="msg_photo_attached">Photo attached to task successfully!</string>
+    <string name="msg_suite_completed_moved">%1$s submitted for inspection</string>
+    <string name="msg_suite_created">%1$s added to Assigned Suites!</string>
+    <string name="msg_no_assigned_suites">No assigned suites remaining. Great job!</string>
+    <string name="msg_no_completed_suites">No completed suites yet.</string>
+    <string name="msg_enter_task">Please enter a task description.</string>
+    <string name="msg_add_at_least_one_task">Please add at least one task for this suite.</string>
+    <string name="msg_default_tasks_loaded">Default housekeeping tasks loaded.</string>
+    <string name="error_required">Field required</string>
+    <string name="msg_assigned_suites">Opening Assigned Suites&#8230;</string>
+    <string name="msg_completed_suites">Opening Completed Suites&#8230;</string>
+    <string name="msg_sync_server">Syncing data with server&#8230;</string>
+    <string name="msg_logout">Logging out&#8230;</string>
+    <string name="msg_selected_suite">Selected %1$s</string>
+
+    <!-- Login -->
+    <string name="title_login_app_name">Housekeeper</string>
+    <string name="label_app_tagline">Suite readiness, room by room.</string>
+    <string name="subtitle_login">Sign in to your account</string>
+    <string name="hint_email">Email or username</string>
+    <string name="hint_password">Password</string>
+    <string name="btn_login">Sign in</string>
+    <string name="btn_logging_in">Signing in&#8230;</string>
+    <string name="label_remember_me">Keep me signed in</string>
+    <string name="label_forgot_password">Forgot password?</string>
+    <string name="error_email_required">Enter your email or username</string>
+    <string name="error_password_required">Enter your password</string>
+    <string name="error_password_short">Password must be at least 4 characters</string>
+    <string name="msg_login_success">Welcome, %1$s</string>
+    <string name="msg_forgot_password">Password reset is not available in the demo build.</string>
+    <string name="label_demo_hint">Demo build: any email and a 4+ character password works</string>
+
+    <!-- Dashboard -->
+    <string name="greeting_user">Hi, %1$s</string>
+    <string name="subtitle_dashboard">Here is your day at a glance</string>
+    <string name="label_stat_assigned">To clean</string>
+    <string name="label_stat_completed">Completed</string>
+    <string name="label_today_progress">Today\'s progress</string>
+    <string name="label_suites_done">%1$d of %2$d suites ready</string>
+    <string name="label_quick_actions">Quick actions</string>
+    <string name="action_assigned_sub">Open your cleaning checklist</string>
+    <string name="action_completed_sub">Submitted and ready suites</string>
+    <string name="action_add_title">Add a suite</string>
+    <string name="action_add_sub">Create a new job with its tasks</string>
+    <string name="action_sync_title">Sync with server</string>
+    <string name="label_last_synced">Last synced %1$s</string>
+    <string name="label_never_synced">Not synced yet</string>
+    <string name="msg_syncing">Syncing&#8230;</string>
+    <string name="msg_sync_done">Everything is up to date</string>
+    <string name="dialog_logout_title">Log out?</string>
+    <string name="dialog_logout_message">Your suites and progress stay saved on this device.</string>
+
+    <!-- Suites -->
+    <string name="hint_search_suites">Search by suite or address</string>
+    <string name="label_tasks_fraction">%1$d/%2$d tasks</string>
+    <string name="label_results_count">%1$d suites</string>
+    <string name="msg_no_search_results">No suites match your search.</string>
+    <string name="label_priority">Priority</string>
+    <string name="priority_normal">Normal</string>
+    <string name="priority_high">High</string>
+    <string name="priority_urgent">Urgent</string>
+    <string name="btn_reopen">Reopen</string>
+    <string name="dialog_reopen_title">Reopen %1$s?</string>
+    <string name="dialog_reopen_message">Readiness is cancelled and the suite goes back to the housekeeper.</string>
+    <string name="msg_suite_reopened">%1$s moved back to assigned work</string>
+    <string name="label_completed_at">Completed %1$s</string>
+    <string name="label_percent">%1$d%%</string>
+    <string name="btn_save_only">Save progress</string>
+    <string name="btn_complete_suite">Submit for inspection</string>
+    <string name="dialog_complete_title">Submit %1$s?</string>
+    <string name="dialog_complete_message">All tasks are checked. A manager inspects the suite before it is marked Ready for Arrival.</string>
+    <string name="btn_confirm">Confirm</string>
+    <string name="btn_delete">Delete</string>
+    <string name="dialog_delete_title">Delete %1$s?</string>
+    <string name="dialog_delete_message">The suite and its checklist are removed from this device.</string>
+    <string name="msg_suite_deleted">%1$s deleted</string>
+    <string name="msg_suite_not_found">Suite not found</string>
+    <string name="msg_photo_not_found">Photo file not found</string>
+
+    <!-- Roles -->
+    <string name="label_sign_in_as">Sign in as</string>
+    <string name="role_housekeeper">Housekeeper</string>
+    <string name="role_manager">Manager</string>
+
+    <!-- Manager dashboard -->
+    <string name="action_review_title">Review queue (%1$d)</string>
+    <string name="action_review_sub">Inspect submitted work, approve or return it</string>
+    <string name="action_in_progress_title">In progress (%1$d)</string>
+    <string name="action_in_progress_sub">Suites still being cleaned</string>
+    <string name="action_ready_title">Ready for arrival (%1$d)</string>
+    <string name="action_ready_sub">Approved suites, reopen if a problem appears</string>
+    <string name="title_review_queue">Review queue</string>
+    <string name="title_in_progress">In progress</string>
+    <string name="title_ready_suites">Ready for arrival</string>
+    <string name="msg_no_review_suites">Nothing is waiting for inspection.</string>
+    <string name="msg_no_ready_suites">No suites are ready yet.</string>
+    <string name="msg_no_in_progress_suites">No suites are being cleaned.</string>
+    <string name="hint_long_press_delete">Long-press a suite to delete it</string>
+
+    <!-- Inspection -->
+    <string name="status_awaiting_inspection">Awaiting inspection</string>
+    <string name="status_ready_at">Ready for arrival · %1$s</string>
+    <string name="status_submitted_at">Awaiting inspection · %1$s</string>
+    <string name="status_returned">Returned for correction</string>
+    <string name="label_assigned_to">Assigned to %1$s</string>
+    <string name="hint_assign_to">Assign to (housekeeper name)</string>
+    <string name="btn_approve">Approve: Ready for arrival</string>
+    <string name="btn_return">Return for correction</string>
+    <string name="dialog_return_title">Return %1$s?</string>
+    <string name="hint_return_note">What needs fixing?</string>
+    <string name="error_note_required">Write a short reason</string>
+    <string name="msg_suite_approved">%1$s is Ready for Arrival</string>
+    <string name="msg_suite_returned">%1$s returned to the housekeeper</string>
+    <string name="label_return_note">Returned by manager: %1$s</string>
+
+    <!-- Problems, inventory, notes -->
+    <string name="btn_problems">Problems (%1$d)</string>
+    <string name="btn_inventory">Inventory</string>
+    <string name="btn_inventory_low">Inventory (%1$d low)</string>
+    <string name="title_problems_suite">Problems: %1$s</string>
+    <string name="title_open_cases">Open cases</string>
+    <string name="title_inventory_suite">Inventory: %1$s</string>
+    <string name="btn_report_problem">Report a problem</string>
+    <string name="msg_no_problems">No problems reported for this suite.</string>
+    <string name="msg_no_open_cases">No open cases or supply requests.</string>
+    <string name="label_category">Category</string>
+    <string name="label_severity">Severity</string>
+    <string name="category_damage">Damage</string>
+    <string name="category_maintenance">Maintenance</string>
+    <string name="category_missing">Missing item</string>
+    <string name="category_other">Other</string>
+    <string name="severity_minor">Minor</string>
+    <string name="severity_major">Major</string>
+    <string name="hint_problem_description">Describe the problem</string>
+    <string name="error_description_required">Describe the problem first</string>
+    <string name="btn_report">Report</string>
+    <string name="msg_problem_reported">Problem reported to the manager</string>
+    <string name="case_title">%1$s · %2$s</string>
+    <string name="case_sub">%1$s: %2$s</string>
+    <string name="status_open">Open</string>
+    <string name="status_resolved">Resolved</string>
+    <string name="status_low">Low</string>
+    <string name="btn_mark_resolved">Mark resolved</string>
+    <string name="btn_mark_restocked">Mark restocked</string>
+    <string name="supply_title">Supply request: %1$s</string>
+    <string name="supply_sub">%1$s: counted %2$d of %3$d</string>
+    <string name="hint_inventory">Count each item. Anything below the expected amount is sent to the manager as a supply request.</string>
+    <string name="hint_inventory_readonly">Counts entered by the housekeeper.</string>
+    <string name="label_expected">Expected %1$d</string>
+    <string name="action_cases_title">Open cases (%1$d)</string>
+    <string name="action_cases_sub">Reported problems and supply requests</string>
+    <string name="msg_close_cases_first">Resolve the open problems before approving</string>
+    <string name="hint_manager_note">Note for the housekeeper (optional)</string>
+    <string name="hint_housekeeper_note">Note for the manager (optional)</string>
+    <string name="label_manager_note">Manager note: %1$s</string>
+    <string name="label_housekeeper_note">Housekeeper note: %1$s</string>
+    <string name="desc_minus">Decrease count</string>
+    <string name="desc_plus">Increase count</string>
+</resources>
