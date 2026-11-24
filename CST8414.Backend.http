@@ -1,0 +1,6 @@
+@CST8414.Backend_HostAddress = http://localhost:5209
+
+GET {{CST8414.Backend_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
