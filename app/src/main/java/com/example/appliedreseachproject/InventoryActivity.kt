@@ -36,7 +36,7 @@ class InventoryActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.tvTitle).text =
             getString(R.string.title_inventory_suite, suite.name)
 
-        val canEdit = !SessionManager.isManager(this) && !suite.isCompleted
+        val canEdit = SessionManager.can(this, Permission.FILL_CHECKLIST) && !suite.isCompleted
         if (!canEdit) {
             findViewById<TextView>(R.id.tvInventoryHint).text =
                 getString(R.string.hint_inventory_readonly)

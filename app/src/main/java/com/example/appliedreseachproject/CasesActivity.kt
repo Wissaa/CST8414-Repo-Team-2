@@ -32,13 +32,13 @@ class CasesActivity : AppCompatActivity() {
     private lateinit var containerCases: LinearLayout
     private lateinit var tvEmptyState: TextView
     private var suite: Suite? = null
-    private var isManager = false
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_cases)
 
-        isManager = SessionManager.isManager(this)
+
         val suiteId = intent.getStringExtra(EXTRA_SUITE_ID)
         suite = if (suiteId != null) SuiteRepository.getSuiteById(suiteId) else null
 
@@ -53,7 +53,7 @@ class CasesActivity : AppCompatActivity() {
         if (currentSuite != null) {
             tvTitle.text = getString(R.string.title_problems_suite, currentSuite.name)
             tvEmptyState.text = getString(R.string.msg_no_problems)
-            if (!isManager && !currentSuite.isCompleted) {
+            if (SessionManager.can(this, Permission.REPORT_PROBLEM) && !currentSuite.isCompleted) {
                 btnReportProblem.visibility = View.VISIBLE
                 btnReportProblem.setOnClickListener { showReportDialog(currentSuite) }
             }
@@ -109,7 +109,7 @@ class CasesActivity : AppCompatActivity() {
         }
 
         val action = row.findViewById<TextView>(R.id.btnCaseAction)
-        if (isManager && !issue.isResolved) {
+        if (SessionManager.can(this, Permission.WORK_CASES) && !issue.isResolved) {
             action.text = getString(R.string.btn_mark_resolved)
             action.visibility = View.VISIBLE
             action.setOnClickListener {
@@ -137,7 +137,7 @@ class CasesActivity : AppCompatActivity() {
         )
 
         val action = row.findViewById<TextView>(R.id.btnCaseAction)
-        if (isManager) {
+        if (SessionManager.can(this, Permission.MANAGE_SUPPLIES)) {
             action.text = getString(R.string.btn_mark_restocked)
             action.visibility = View.VISIBLE
             action.setOnClickListener {
