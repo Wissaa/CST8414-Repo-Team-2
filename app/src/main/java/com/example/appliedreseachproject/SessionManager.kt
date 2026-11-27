@@ -27,14 +27,37 @@ object SessionManager {
             .putBoolean(KEY_REMEMBER, remember)
             .apply()
     }
-
+    /** Saves who logged in and their role (from DemoAccounts, later from the server). */
+    fun login(context: Context, user: String, remember: Boolean, role: Role) {
+        prefs(context).edit()
+            .putBoolean(KEY_LOGGED_IN, true)
+            .putString(KEY_USER, user)
+            .putString(KEY_ROLE, role.name)
+            .putBoolean(KEY_REMEMBER, remember)
+            .apply()
+    }
     fun logout(context: Context) {
         prefs(context).edit().putBoolean(KEY_LOGGED_IN, false).apply()
     }
 
     fun isManager(context: Context): Boolean =
-        prefs(context).getString(KEY_ROLE, ROLE_HOUSEKEEPER) == ROLE_MANAGER
+        role(context) != Role.HOUSEKEEPER
+    /** The logged-in user's role. Handles values saved by the old two-role login. */
+    fun role(context: Context): Role {
+        return when (val saved = prefs(context).getString(KEY_ROLE, null)) {
+            null, ROLE_HOUSEKEEPER -> Role.HOUSEKEEPER
+            ROLE_MANAGER -> Role.GUEST_SERVICE_MANAGER
+            else -> try {
+                Role.valueOf(saved)
+            } catch (e: IllegalArgumentException) {
+                Role.HOUSEKEEPER
+            }
+        }
+    }
 
+    /** Is the logged-in user allowed to do this? Screens should use this. */
+    fun can(context: Context, permission: Permission): Boolean =
+        role(context).can(permission)
     /** True only when the user chose to stay signed in. */
     fun shouldSkipLogin(context: Context): Boolean {
         val p = prefs(context)

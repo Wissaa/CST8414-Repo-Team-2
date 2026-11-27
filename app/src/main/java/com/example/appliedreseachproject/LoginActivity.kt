@@ -12,14 +12,14 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 
 /**
- * Mock login. There is no backend yet, so any email or username with a
- * password of 4+ characters is accepted. Replace the delayed block in
- * [attemptLogin] with the real auth call when the API exists.
+ * Mock login. There is no backend yet, so the email must be one of the
+ * [DemoAccounts] (which decides the role) and any password of 4+ characters
+ * is accepted. Replace the delayed block in [attemptLogin] with the real
+ * auth call when the API exists.
  */
 class LoginActivity : AppCompatActivity() {
 
@@ -30,7 +30,6 @@ class LoginActivity : AppCompatActivity() {
     private lateinit var cbRememberMe: CheckBox
     private lateinit var btnLogin: MaterialButton
     private lateinit var progressLogin: ProgressBar
-    private lateinit var toggleRole: MaterialButtonToggleGroup
 
     private val handler = Handler(Looper.getMainLooper())
 
@@ -51,7 +50,6 @@ class LoginActivity : AppCompatActivity() {
         cbRememberMe = findViewById(R.id.cbRememberMe)
         btnLogin = findViewById(R.id.btnLogin)
         progressLogin = findViewById(R.id.progressLogin)
-        toggleRole = findViewById(R.id.toggleRole)
 
         btnLogin.setOnClickListener { attemptLogin() }
 
@@ -85,15 +83,16 @@ class LoginActivity : AppCompatActivity() {
 
         // Simulated network round trip.
         handler.postDelayed({
-            val role = if (toggleRole.checkedButtonId == R.id.btnRoleManager) {
-                SessionManager.ROLE_MANAGER
-            } else {
-                SessionManager.ROLE_HOUSEKEEPER
+            val role = DemoAccounts.roleFor(email)
+            if (role == null) {
+                setLoading(false)
+                tilEmail.error = getString(R.string.error_unknown_account)
+                return@postDelayed
             }
             SessionManager.login(this, email, cbRememberMe.isChecked, role)
             Toast.makeText(
                 this,
-                getString(R.string.msg_login_success, SessionManager.displayName(this)),
+                getString(R.string.msg_login_success, role.label),
                 Toast.LENGTH_SHORT
             ).show()
             goToMain()

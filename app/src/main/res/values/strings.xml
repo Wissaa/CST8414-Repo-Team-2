@@ -80,10 +80,10 @@
     <string name="error_email_required">Enter your email or username</string>
     <string name="error_password_required">Enter your password</string>
     <string name="error_password_short">Password must be at least 4 characters</string>
+    <string name="error_unknown_account">No demo account with this email</string>
     <string name="msg_login_success">Welcome, %1$s</string>
     <string name="msg_forgot_password">Password reset is not available in the demo build.</string>
-    <string name="label_demo_hint">Demo build: any email and a 4+ character password works</string>
-
+    <string name="label_demo_hint">Demo: housekeeper@, gsm@, gem@, ops@, leader@ or admin@demo.com · any 4+ character password</string>
     <!-- Dashboard -->
     <string name="greeting_user">Hi, %1$s</string>
     <string name="subtitle_dashboard">Here is your day at a glance</string>

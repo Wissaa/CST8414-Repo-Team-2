@@ -48,9 +48,7 @@ class MainActivity : AppCompatActivity() {
         val name = SessionManager.displayName(this)
         findViewById<TextView>(R.id.tvTitle).text = getString(R.string.greeting_user, name)
         findViewById<TextView>(R.id.tvAvatar).text = name.take(1).uppercase()
-        findViewById<TextView>(R.id.tvSubtitle).text = getString(
-            if (isManager) R.string.role_manager else R.string.role_housekeeper
-        )
+        findViewById<TextView>(R.id.tvSubtitle).text = SessionManager.role(this).label
 
         val btnReview = findViewById<View>(R.id.btnReview)
         val btnAddSuite = findViewById<View>(R.id.btnAddSuite)
