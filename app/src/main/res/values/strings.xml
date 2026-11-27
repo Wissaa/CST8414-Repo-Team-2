@@ -210,4 +210,16 @@
     <string name="label_housekeeper_note">Housekeeper note: %1$s</string>
     <string name="desc_minus">Decrease count</string>
     <string name="desc_plus">Increase count</string>
+    <!-- Admin roles  -->
+    <string name="action_admin_title">Admin tools</string>
+    <string name="action_admin_sub">Accounts, templates and diagnostics</string>
+    <string name="title_admin">Admin tools</string>
+    <string name="admin_templates_title">Templates</string>
+    <string name="admin_templates_sub">Default checklist and inventory for new suites</string>
+    <string name="admin_accounts_title">Accounts</string>
+    <string name="admin_accounts_sub">Who can sign in, and their role</string>
+    <string name="admin_diagnostics_title">Diagnostics</string>
+    <string name="admin_diagnostics_sub">App health and demo data</string>
+    <string name="msg_coming_soon">Coming in the next step</string>
+
 </resources>

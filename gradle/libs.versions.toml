@@ -7,7 +7,9 @@ espressoCore = "3.7.0"
 appcompat = "1.6.1"
 material = "1.10.0"
 room = "2.8.4"  #Added room to gradle
-ksp = "2.3.11" # tool needed by room
+ksp = "2.3.11"
+activityKtx = "1.13.0"
+constraintlayout = "2.1.4" # tool needed by room
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -18,7 +20,9 @@ androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" } # room  lib
 androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }# ktx lib
-androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" } # room compiler lib
+androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
+androidx-activity-ktx = { group = "androidx.activity", name = "activity-ktx", version.ref = "activityKtx" }
+androidx-constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "constraintlayout" } # room compiler lib
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
