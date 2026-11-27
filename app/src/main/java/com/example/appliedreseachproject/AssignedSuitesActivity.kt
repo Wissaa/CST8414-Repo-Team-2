@@ -20,7 +20,8 @@ class AssignedSuitesActivity : AppCompatActivity() {
     private lateinit var tvEmptyState: TextView
     private lateinit var tvResultsCount: TextView
     private lateinit var etSearch: EditText
-    private var isManager = false
+    private var isHousekeeper = true
+    private var canDelete = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,9 +37,10 @@ class AssignedSuitesActivity : AppCompatActivity() {
             finish()
         }
 
-        // Managers see the same list as "In progress" and can delete (cancel) a job.
-        isManager = SessionManager.isManager(this)
-        if (isManager) {
+        // Non-housekeepers see this list as "In progress". Only Operations can delete a job.
+        isHousekeeper = SessionManager.can(this, Permission.VIEW_OWN_JOBS)
+        canDelete = SessionManager.can(this, Permission.ASSIGN_JOBS)
+        if (!isHousekeeper) {
             findViewById<TextView>(R.id.tvTitle).text = getString(R.string.title_in_progress)
         }
 
@@ -77,7 +79,7 @@ class AssignedSuitesActivity : AppCompatActivity() {
             tvEmptyState.text = getString(
                 when {
                     allAssigned.isNotEmpty() -> R.string.msg_no_search_results
-                    isManager -> R.string.msg_no_in_progress_suites
+                    !isHousekeeper -> R.string.msg_no_in_progress_suites
                     else -> R.string.msg_no_assigned_suites
                 }
             )
@@ -88,7 +90,7 @@ class AssignedSuitesActivity : AppCompatActivity() {
             tvEmptyState.visibility = View.GONE
             tvResultsCount.visibility = View.VISIBLE
             val countText = getString(R.string.label_results_count, shown.size)
-            tvResultsCount.text = if (isManager) {
+            tvResultsCount.text = if (canDelete) {
                 countText + " · " + getString(R.string.hint_long_press_delete)
             } else {
                 countText
@@ -98,7 +100,7 @@ class AssignedSuitesActivity : AppCompatActivity() {
             rvAssignedSuites.adapter = SuiteAdapter(
                 suites = shown,
                 isCompletedView = false,
-                onSuiteLongClick = if (isManager) ({ suite: Suite -> confirmDelete(suite) }) else null
+                onSuiteLongClick = if (canDelete) ({ suite: Suite -> confirmDelete(suite) }) else null
             ) { suite ->
                 val intent = Intent(this, SuiteTasksActivity::class.java).apply {
                     putExtra(SuiteTasksActivity.EXTRA_SUITE_ID, suite.id)

@@ -81,7 +81,8 @@ class CompletedSuitesActivity : AppCompatActivity() {
             rvCompletedSuites.adapter = SuiteAdapter(
                 suites = suites,
                 isCompletedView = true,
-                onReopenClick = if (mode == MODE_READY) ({ suite: Suite -> confirmReopen(suite) }) else null
+                onReopenClick = if (mode == MODE_READY && SessionManager.can(this, Permission.SET_READY))
+                    ({ suite: Suite -> confirmReopen(suite) }) else null
             ) { suite ->
                 val intent = Intent(this, SuiteTasksActivity::class.java).apply {
                     putExtra(SuiteTasksActivity.EXTRA_SUITE_ID, suite.id)

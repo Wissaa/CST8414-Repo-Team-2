@@ -101,9 +101,10 @@ class SuiteTasksActivity : AppCompatActivity() {
         }
 
         // Managers never edit the checklist. They only inspect submitted work.
-        val isManager = SessionManager.isManager(this)
-        val isReadOnly = currentSuite.isCompleted || isManager
-        reviewMode = isManager && currentSuite.isAwaitingInspection
+        val canFill = SessionManager.can(this, Permission.FILL_CHECKLIST)
+        val isReadOnly = currentSuite.isCompleted || !canFill
+        reviewMode = SessionManager.can(this, Permission.REVIEW_INSPECTIONS) &&
+                currentSuite.isAwaitingInspection
 
         val btnReturn = findViewById<MaterialButton>(R.id.btnReturn)
         if (reviewMode) {
@@ -140,7 +141,7 @@ class SuiteTasksActivity : AppCompatActivity() {
         }
 
         val returnNote = currentSuite.returnNote
-        if (!isManager && !currentSuite.isCompleted && returnNote != null) {
+        if (canFill && !currentSuite.isCompleted && returnNote != null) {
             val tvReturnNote = findViewById<TextView>(R.id.tvReturnNote)
             tvReturnNote.text = getString(R.string.label_return_note, returnNote)
             tvReturnNote.visibility = View.VISIBLE
