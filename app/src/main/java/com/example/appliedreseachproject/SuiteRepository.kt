@@ -3,97 +3,120 @@ package com.example.appliedreseachproject
 import android.content.Context
 import android.content.SharedPreferences
 import org.json.JSONArray
-import org.json.JSONObject
-
+import com.example.appliedreseachproject.data.AppDatabase
+import com.example.appliedreseachproject.data.InventoryItemEntity
+import com.example.appliedreseachproject.data.IssueEntity
+import com.example.appliedreseachproject.data.SuiteDao
+import com.example.appliedreseachproject.data.SuiteEntity
+import com.example.appliedreseachproject.data.TaskEntity
+import com.example.appliedreseachproject.data.toEntity
+import com.example.appliedreseachproject.data.toInventoryEntities
+import com.example.appliedreseachproject.data.toIssueEntities
+import com.example.appliedreseachproject.data.toSuite
+import com.example.appliedreseachproject.data.toTaskEntities
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
 
 /**
- * Single source of truth for suites. Data is kept in memory and mirrored to
- * SharedPreferences as JSON, so suites, task progress and photos survive an
- * app restart. When the backend is ready, this is the class to put Room and
- * Retrofit behind.
+ * The one place the app reads and changes suites.
+ *
+ * - Suites are kept in memory so the screens stay fast.
+ * - Every change is saved to the Room database (housekeeper.db) in the background.
+ * - On startup, suites are loaded from Room.
+ * - Old JSON data from before Room is copied over once, then deleted.
+ *
+ * Screens never talk to Room directly, only to this class.
  */
 object SuiteRepository {
 
     private const val PREFS_NAME = "housekeeper_data"
-    private const val KEY_SUITES = "suites_json"
+    private const val KEY_SUITES = "suites_json"          // old JSON storage (before Room)
+    private const val KEY_MOVED_TO_ROOM = "moved_to_room"  // true once the JSON was copied to Room
 
     private var prefs: SharedPreferences? = null
-    private val suites = mutableListOf<Suite>()
+    private val suites = mutableListOf<Suite>()  // all suites, in memory
+    private var dao: SuiteDao? = null            // database access, set in init()
 
+    // One background thread for all database work, so the screen never freezes
+    // and saves happen in the right order.
+    private val dbExecutor = Executors.newSingleThreadExecutor()
+
+    // One suite turned into database rows, ready to save.
+    private class SuiteRows(
+        val suite: SuiteEntity,
+        val tasks: List<TaskEntity>,
+        val issues: List<IssueEntity>,
+        val inventory: List<InventoryItemEntity>
+    )
+
+    // Demo suites, used only the very first time the app runs
     init {
         suites.addAll(seedSuites())
     }
 
-    /** Called once from [HousekeeperApp]. Loads saved suites if there are any. */
+    /** Called once from HousekeeperApp. Loads suites from Room. */
     fun init(context: Context) {
-        if (prefs != null) return
+        if (prefs != null) return  // already started
         val p = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         prefs = p
-        val json = p.getString(KEY_SUITES, null) ?: return
-        try {
-            val loaded = parseSuites(json)
+
+        // Open the database
+        val d = AppDatabase.get(context).suiteDao()
+        dao = d
+
+        if (p.getBoolean(KEY_MOVED_TO_ROOM, false)) {
+            // Normal start: Room is the only source. Load it on the database thread and wait.
+            val fromDb = dbExecutor.submit(Callable {
+                d.getAllWithDetails().map { it.toSuite() }
+            }).get()
             suites.clear()
-            suites.addAll(loaded)
-        } catch (e: Exception) {
-            e.printStackTrace()
+            suites.addAll(fromDb)  // can be empty if every suite was deleted, that's fine
+            return
+        }
+
+        // First start with Room: use the old JSON data if there is any, otherwise the demo suites
+        val json = p.getString(KEY_SUITES, null)
+        if (json != null) {
+            try {
+                val loaded = parseSuites(json)
+                suites.clear()
+                suites.addAll(loaded)
+            } catch (e: Exception) {
+                e.printStackTrace()  // broken JSON: keep the demo suites
+            }
+        }
+
+        // Copy everything into Room
+        save()
+
+        // After the copy is done, delete the old JSON and remember we moved to Room.
+        // Same database thread, so this runs only after save() has finished writing.
+        dbExecutor.execute {
+            p.edit()
+                .remove(KEY_SUITES)
+                .putBoolean(KEY_MOVED_TO_ROOM, true)
+                .apply()
         }
     }
 
-    /** Writes the current state to disk. Call after changing a suite or task. */
+    /** Saves all suites to Room in the background. Call after changing a suite. */
     fun save() {
-        val p = prefs ?: return
-        val array = JSONArray()
-        for (suite in suites) {
-            val tasksArray = JSONArray()
-            for (task in suite.tasks) {
-                val t = JSONObject()
-                t.put("id", task.id)
-                t.put("title", task.title)
-                t.put("done", task.isCompleted)
-                if (task.photoUri != null) t.put("photo", task.photoUri)
-                tasksArray.put(t)
-            }
-            val s = JSONObject()
-            s.put("id", suite.id)
-            s.put("name", suite.name)
-            s.put("address", suite.address)
-            s.put("completed", suite.isCompleted)
-            s.put("priority", suite.priority.name)
-            if (suite.completedAt != null) s.put("completedAt", suite.completedAt)
-            s.put("approved", suite.isApproved)
-            if (suite.returnNote != null) s.put("returnNote", suite.returnNote)
-            s.put("assignedTo", suite.assignedTo)
-            s.put("managerNote", suite.managerNote)
-            s.put("housekeeperNote", suite.housekeeperNote)
+        val d = dao ?: return
 
-            val issuesArray = JSONArray()
-            for (issue in suite.issues) {
-                val o = JSONObject()
-                o.put("id", issue.id)
-                o.put("category", issue.category)
-                o.put("severity", issue.severity)
-                o.put("description", issue.description)
-                o.put("createdAt", issue.createdAt)
-                o.put("resolved", issue.isResolved)
-                issuesArray.put(o)
-            }
-            s.put("issues", issuesArray)
-
-            val inventoryArray = JSONArray()
-            for (item in suite.inventory) {
-                val o = JSONObject()
-                o.put("name", item.name)
-                o.put("expected", item.expected)
-                o.put("counted", item.counted)
-                inventoryArray.put(o)
-            }
-            s.put("inventory", inventoryArray)
-            s.put("tasks", tasksArray)
-            array.put(s)
+        // Turn suites into rows now, so they can't change while saving
+        val rows = suites.map { s ->
+            SuiteRows(s.toEntity(), s.toTaskEntities(), s.toIssueEntities(), s.toInventoryEntities())
         }
-        p.edit().putString(KEY_SUITES, array.toString()).apply()
+
+        // Write them on the database thread
+        dbExecutor.execute {
+            for (r in rows) {
+                d.saveSuite(r.suite, r.tasks, r.issues, r.inventory)
+            }
+        }
     }
 
+    /** Reads the old JSON format. Only used once, to move data into Room. */
     private fun parseSuites(json: String): List<Suite> {
         val result = mutableListOf<Suite>()
         val array = JSONArray(json)
@@ -175,6 +198,7 @@ object SuiteRepository {
         return result
     }
 
+    /** Standard cleaning checklist for the demo suites. */
     private fun defaultTasks(prefix: String): MutableList<HousekeepingTask> = mutableListOf(
         HousekeepingTask("${prefix}_1", "Strip bed linens and remake with fresh sheets"),
         HousekeepingTask("${prefix}_2", "Disinfect and scrub bathroom & mirrors"),
@@ -195,6 +219,7 @@ object SuiteRepository {
         InventoryItem("Shampoo bottles", 2, 2)
     )
 
+    /** The 3 demo suites shown on the very first run. */
     private fun seedSuites(): List<Suite> = listOf(
         Suite(
             id = "suite_1",
@@ -244,20 +269,26 @@ object SuiteRepository {
             .sortedByDescending { it.completedAt ?: 0L }
     }
 
+    /** Every suite, in no particular order. */
     fun getAllSuites(): List<Suite> = suites.toList()
 
+    /** One suite by its id, or null if it doesn't exist. */
     fun getSuiteById(id: String): Suite? {
         return suites.find { it.id == id }
     }
 
+    /** Adds a new suite and saves it. */
     fun addSuite(suite: Suite) {
         suites.add(suite)
         save()
     }
 
+    /** Deletes a suite from memory and from Room. */
     fun deleteSuite(id: String) {
         suites.removeAll { it.id == id }
-        save()
+        val d = dao ?: return
+        // Its tasks, issues and inventory are deleted too (CASCADE)
+        dbExecutor.execute { d.deleteSuite(id) }
     }
 
     /** Housekeeper submits the finished checklist for inspection. */
