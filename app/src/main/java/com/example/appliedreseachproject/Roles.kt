@@ -24,7 +24,9 @@ enum class Permission {
     VIEW_DASHBOARD,
 
     // Administrator
-    MANAGE_ACCOUNTS
+    MANAGE_ACCOUNTS,
+    MANAGE_TEMPLATES,
+    VIEW_DIAGNOSTICS
 }
 
 /** The six roles from our Role and Scope Matrix, each with its permissions. */
@@ -51,7 +53,7 @@ enum class Role(val label: String, val permissions: Set<Permission>) {
     ),
     ADMINISTRATOR(
         "Administrator",
-        setOf(Permission.MANAGE_ACCOUNTS)
+        setOf(Permission.MANAGE_ACCOUNTS, Permission.MANAGE_TEMPLATES, Permission.VIEW_DIAGNOSTICS)
     );
 
     fun can(permission: Permission): Boolean = permission in permissions

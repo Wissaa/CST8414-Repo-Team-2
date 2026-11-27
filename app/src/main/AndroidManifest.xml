@@ -12,7 +12,6 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.AppliedReseachProject">
-
         <activity
             android:name=".LoginActivity"
             android:exported="true"
@@ -20,41 +19,38 @@
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
+
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
         <activity
             android:name=".MainActivity"
             android:exported="false" />
-
         <activity
             android:name=".AddSuiteActivity"
             android:exported="false"
             android:label="@string/title_add_suite" />
-
         <activity
             android:name=".AssignedSuitesActivity"
             android:exported="false"
             android:label="@string/title_assigned_suites" />
-
         <activity
             android:name=".CompletedSuitesActivity"
             android:exported="false"
             android:label="@string/title_completed_suites" />
-
         <activity
             android:name=".CasesActivity"
             android:exported="false" />
-
         <activity
             android:name=".InventoryActivity"
             android:exported="false" />
-
         <activity
             android:name=".SuiteTasksActivity"
             android:exported="false" />
-
+        <activity
+            android:name=".AdminActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 
 </manifest>

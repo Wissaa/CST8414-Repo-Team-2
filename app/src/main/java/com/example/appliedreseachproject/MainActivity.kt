@@ -55,6 +55,7 @@ class MainActivity : AppCompatActivity() {
         val btnAddSuite = findViewById<View>(R.id.btnAddSuite)
         val btnAssigned = findViewById<View>(R.id.btnAssignedSuites)
         val btnCompleted = findViewById<View>(R.id.btnCompletedSuites)
+        val btnAdmin = findViewById<View>(R.id.btnAdmin) // admin
 
         // Each card shows only for roles with the matching permission (see Roles.kt).
         btnReview.showIf(can(Permission.REVIEW_INSPECTIONS))
@@ -67,6 +68,11 @@ class MainActivity : AppCompatActivity() {
         )
         btnCompleted.showIf(
             isHousekeeper || can(Permission.SET_READY) || can(Permission.ASSIGN_JOBS) || can(Permission.VIEW_DASHBOARD)
+        )
+        btnAdmin.showIf(                                           // new  show it only to the admin
+            can(Permission.MANAGE_ACCOUNTS) ||
+                    can(Permission.MANAGE_TEMPLATES) ||
+                    can(Permission.VIEW_DIAGNOSTICS)
         )
 
         btnCases.setOnClickListener {
@@ -84,6 +90,9 @@ class MainActivity : AppCompatActivity() {
 
         btnAddSuite.setOnClickListener {
             startActivity(Intent(this, AddSuiteActivity::class.java))
+        }
+        btnAdmin.setOnClickListener {                                   // NEW
+            startActivity(Intent(this, AdminActivity::class.java))      // NEW
         }
 
         btnAssigned.setOnClickListener {
