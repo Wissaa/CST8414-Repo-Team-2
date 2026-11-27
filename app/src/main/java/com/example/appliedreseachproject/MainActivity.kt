@@ -29,13 +29,13 @@ class MainActivity : AppCompatActivity() {
 
     private val handler = Handler(Looper.getMainLooper())
     private var isSyncing = false
-    private var isManager = false
+    private var isHousekeeper = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        isManager = SessionManager.isManager(this)
+        isHousekeeper = SessionManager.can(this, Permission.VIEW_OWN_JOBS)
 
         tvReviewTitle = findViewById(R.id.tvReviewTitle)
         tvCasesTitle = findViewById(R.id.tvCasesTitle)
@@ -51,18 +51,29 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.tvSubtitle).text = SessionManager.role(this).label
 
         val btnReview = findViewById<View>(R.id.btnReview)
-        val btnAddSuite = findViewById<View>(R.id.btnAddSuite)
-
-        // Manager-only actions
-        btnReview.visibility = if (isManager) View.VISIBLE else View.GONE
         val btnCases = findViewById<View>(R.id.btnCases)
-        btnCases.visibility = if (isManager) View.VISIBLE else View.GONE
+        val btnAddSuite = findViewById<View>(R.id.btnAddSuite)
+        val btnAssigned = findViewById<View>(R.id.btnAssignedSuites)
+        val btnCompleted = findViewById<View>(R.id.btnCompletedSuites)
+
+        // Each card shows only for roles with the matching permission (see Roles.kt).
+        btnReview.showIf(can(Permission.REVIEW_INSPECTIONS))
+        btnCases.showIf(
+            can(Permission.WORK_CASES) || can(Permission.MANAGE_SUPPLIES) || can(Permission.VIEW_EXCEPTIONS)
+        )
+        btnAddSuite.showIf(can(Permission.ASSIGN_JOBS))
+        btnAssigned.showIf(
+            isHousekeeper || can(Permission.ASSIGN_JOBS) || can(Permission.VIEW_DASHBOARD)
+        )
+        btnCompleted.showIf(
+            isHousekeeper || can(Permission.SET_READY) || can(Permission.ASSIGN_JOBS) || can(Permission.VIEW_DASHBOARD)
+        )
+
         btnCases.setOnClickListener {
             startActivity(Intent(this, CasesActivity::class.java))
         }
-        btnAddSuite.visibility = if (isManager) View.VISIBLE else View.GONE
 
-        if (isManager) {
+        if (!isHousekeeper) {
             tvAssignedSub.text = getString(R.string.action_in_progress_sub)
             tvCompletedSub.text = getString(R.string.action_ready_sub)
         }
@@ -75,13 +86,13 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, AddSuiteActivity::class.java))
         }
 
-        findViewById<View>(R.id.btnAssignedSuites).setOnClickListener {
+        btnAssigned.setOnClickListener {
             startActivity(Intent(this, AssignedSuitesActivity::class.java))
         }
 
-        findViewById<View>(R.id.btnCompletedSuites).setOnClickListener {
+        btnCompleted.setOnClickListener  {
             openCompleted(
-                if (isManager) CompletedSuitesActivity.MODE_READY
+                if (!isHousekeeper) CompletedSuitesActivity.MODE_READY
                 else CompletedSuitesActivity.MODE_ALL
             )
         }
@@ -106,7 +117,7 @@ class MainActivity : AppCompatActivity() {
     private fun updateCounts() {
         val assignedCount = SuiteRepository.getAssignedSuites().size
 
-        if (isManager) {
+        if (!isHousekeeper) {
             tvReviewTitle.text = getString(
                 R.string.action_review_title,
                 SuiteRepository.getSubmittedSuites().size
@@ -175,5 +186,12 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         handler.removeCallbacksAndMessages(null)
+    }
+    /** Shortcut: can the logged-in user do this? */
+    private fun can(permission: Permission): Boolean = SessionManager.can(this, permission)
+
+    /** Shows the view if true, hides it (and removes its space) if false. */
+    private fun View.showIf(visible: Boolean) {
+        visibility = if (visible) View.VISIBLE else View.GONE
     }
 }
