@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import org.json.JSONArray
 import org.json.JSONObject
 
+
 /**
  * Single source of truth for suites. Data is kept in memory and mirrored to
  * SharedPreferences as JSON, so suites, task progress and photos survive an
