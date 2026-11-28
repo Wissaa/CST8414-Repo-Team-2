@@ -222,4 +222,24 @@
     <string name="admin_diagnostics_sub">App health and demo data</string>
     <string name="msg_coming_soon">Coming in the next step</string>
 
+    <!-- Calendar & Scheduled Dates -->
+    <string name="title_calendar">Suite Calendar</string>
+    <string name="action_calendar_title">Suite Calendar</string>
+    <string name="action_calendar_sub">View scheduled cleaning dates on a calendar</string>
+    <string name="btn_today">Today</string>
+    <string name="desc_prev_month">Previous Month</string>
+    <string name="desc_next_month">Next Month</string>
+    <string name="legend_available_suites">Highlighted = Available Suites</string>
+    <string name="title_suites_today">Suites for Today</string>
+    <string name="msg_no_suites_on_date">No suites scheduled for this date.</string>
+    <string name="label_scheduled_date">Scheduled Date: %1$s</string>
+    <string name="label_no_date_scheduled">No date scheduled</string>
+    <string name="hint_scheduled_date">Scheduled Cleaning Date (YYYY-MM-DD)</string>
+    <string name="btn_pick_date">Pick Date</string>
+
+    <!-- Admin Suite Dates -->
+    <string name="admin_dates_title">Assign Suite Dates</string>
+    <string name="admin_dates_sub">Set or update cleaning dates for suites</string>
+    <string name="dialog_assign_date_title">Assign Date for %1$s</string>
+    <string name="msg_date_updated">Scheduled date updated for %1$s</string>
 </resources>

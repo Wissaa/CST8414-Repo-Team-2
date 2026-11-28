@@ -28,13 +28,23 @@
 
         <TextView
             android:id="@+id/tvTitle"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
+            android:layout_weight="1"
             android:text="@string/title_assigned_suites"
             android:textColor="@color/text_header"
             android:textSize="22sp"
             android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/btnOpenCalendar"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/title_calendar"
+            android:src="@android:drawable/ic_menu_my_calendar"
+            app:tint="@color/brand_primary" />
     </LinearLayout>
 
     <!-- Search -->

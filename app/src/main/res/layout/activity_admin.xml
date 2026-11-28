@@ -37,6 +37,16 @@
     </LinearLayout>
 
     <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cardDates"
+        style="@style/AdminCard">
+
+        <LinearLayout style="@style/AdminCardContent">
+            <TextView style="@style/AdminCardTitle" android:text="@string/admin_dates_title" />
+            <TextView style="@style/AdminCardSub" android:text="@string/admin_dates_sub" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardTemplates"
         style="@style/AdminCard">
 

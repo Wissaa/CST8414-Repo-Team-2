@@ -54,6 +54,7 @@ class MainActivity : AppCompatActivity() {
         val btnCases = findViewById<View>(R.id.btnCases)
         val btnAddSuite = findViewById<View>(R.id.btnAddSuite)
         val btnAssigned = findViewById<View>(R.id.btnAssignedSuites)
+        val btnCalendar = findViewById<View>(R.id.btnCalendar)
         val btnCompleted = findViewById<View>(R.id.btnCompletedSuites)
         val btnAdmin = findViewById<View>(R.id.btnAdmin) // admin
 
@@ -97,6 +98,13 @@ class MainActivity : AppCompatActivity() {
 
         btnAssigned.setOnClickListener {
             startActivity(Intent(this, AssignedSuitesActivity::class.java))
+        }
+
+        btnCalendar.showIf(
+            isHousekeeper || can(Permission.ASSIGN_JOBS) || can(Permission.VIEW_DASHBOARD)
+        )
+        btnCalendar.setOnClickListener {
+            startActivity(Intent(this, HousekeeperCalendarActivity::class.java))
         }
 
         btnCompleted.setOnClickListener  {

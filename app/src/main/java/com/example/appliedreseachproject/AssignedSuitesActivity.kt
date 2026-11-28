@@ -28,6 +28,7 @@ class AssignedSuitesActivity : AppCompatActivity() {
         setContentView(R.layout.activity_assigned_suites)
 
         val btnBack = findViewById<ImageButton>(R.id.btnBack)
+        val btnOpenCalendar = findViewById<ImageButton>(R.id.btnOpenCalendar)
         rvAssignedSuites = findViewById(R.id.rvAssignedSuites)
         tvEmptyState = findViewById(R.id.tvEmptyState)
         tvResultsCount = findViewById(R.id.tvResultsCount)
@@ -35,6 +36,10 @@ class AssignedSuitesActivity : AppCompatActivity() {
 
         btnBack.setOnClickListener {
             finish()
+        }
+
+        btnOpenCalendar.setOnClickListener {
+            startActivity(Intent(this, HousekeeperCalendarActivity::class.java))
         }
 
         // Non-housekeepers see this list as "In progress". Only Operations can delete a job.

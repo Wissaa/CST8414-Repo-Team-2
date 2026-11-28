@@ -42,7 +42,8 @@ data class Suite(
     val managerNote: String = "",
     var housekeeperNote: String = "",
     val issues: MutableList<Issue> = mutableListOf(),
-    val inventory: MutableList<InventoryItem> = mutableListOf()
+    val inventory: MutableList<InventoryItem> = mutableListOf(),
+    var scheduledDate: String? = null
 ) {
     val openIssueCount: Int
         get() = issues.count { !it.isResolved }

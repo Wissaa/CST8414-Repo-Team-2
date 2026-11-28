@@ -1,5 +1,6 @@
 package com.example.appliedreseachproject
 
+import android.app.DatePickerDialog
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.widget.EditText
@@ -10,15 +11,20 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.ChipGroup
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 
 class AddSuiteActivity : AppCompatActivity() {
 
     private lateinit var etSuiteName: EditText
     private lateinit var etSuiteAddress: EditText
+    private lateinit var etScheduledDate: EditText
     private lateinit var etTaskTitle: EditText
     private lateinit var containerTasksList: LinearLayout
     private lateinit var chipGroupPriority: ChipGroup
     private val manualTasks = mutableListOf<String>()
+    private var selectedDateStr: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -27,12 +33,41 @@ class AddSuiteActivity : AppCompatActivity() {
         val btnBack = findViewById<ImageButton>(R.id.btnBack)
         etSuiteName = findViewById(R.id.etSuiteName)
         etSuiteAddress = findViewById(R.id.etSuiteAddress)
+        etScheduledDate = findViewById(R.id.etScheduledDate)
         etTaskTitle = findViewById(R.id.etTaskTitle)
         containerTasksList = findViewById(R.id.containerTasksList)
         chipGroupPriority = findViewById(R.id.chipGroupPriority)
         val btnAddTask = findViewById<MaterialButton>(R.id.btnAddTask)
         val btnLoadDefaultTasks = findViewById<MaterialButton>(R.id.btnLoadDefaultTasks)
         val btnCreateSuite = findViewById<MaterialButton>(R.id.btnCreateSuite)
+        val btnPickDate = findViewById<MaterialButton>(R.id.btnPickDate)
+
+        val calendar = Calendar.getInstance()
+        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        // Default scheduled date is Today
+        selectedDateStr = sdf.format(calendar.time)
+        etScheduledDate.setText(selectedDateStr)
+
+        val datePickerListener = DatePickerDialog.OnDateSetListener { _, year, month, dayOfMonth ->
+            calendar.set(Calendar.YEAR, year)
+            calendar.set(Calendar.MONTH, month)
+            calendar.set(Calendar.DAY_OF_MONTH, dayOfMonth)
+            selectedDateStr = sdf.format(calendar.time)
+            etScheduledDate.setText(selectedDateStr)
+        }
+
+        val showDatePicker = {
+            DatePickerDialog(
+                this,
+                datePickerListener,
+                calendar.get(Calendar.YEAR),
+                calendar.get(Calendar.MONTH),
+                calendar.get(Calendar.DAY_OF_MONTH)
+            ).show()
+        }
+
+        btnPickDate.setOnClickListener { showDatePicker() }
+        etScheduledDate.setOnClickListener { showDatePicker() }
 
         btnBack.setOnClickListener {
             finish()
@@ -136,7 +171,8 @@ class AddSuiteActivity : AppCompatActivity() {
             priority = priority,
             assignedTo = findViewById<EditText>(R.id.etAssignTo).text.toString().trim(),
             managerNote = findViewById<EditText>(R.id.etManagerNote).text.toString().trim(),
-            inventory = SuiteRepository.defaultInventory()
+            inventory = SuiteRepository.defaultInventory(),
+            scheduledDate = selectedDateStr
         )
 
         SuiteRepository.addSuite(newSuite)

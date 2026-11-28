@@ -17,6 +17,7 @@ data class SuiteEntity(
     val assignedTo: String,
     val managerNote: String,
     val housekeeperNote: String,
+    val scheduledDate: String? = null,
     val syncStatus: String = "PENDING",
     val updatedAt: Long = System.currentTimeMillis()
 )

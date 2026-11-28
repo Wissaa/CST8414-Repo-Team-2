@@ -14,6 +14,9 @@ import com.example.appliedreseachproject.data.toInventoryEntities
 import com.example.appliedreseachproject.data.toIssueEntities
 import com.example.appliedreseachproject.data.toSuite
 import com.example.appliedreseachproject.data.toTaskEntities
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 
@@ -191,7 +194,8 @@ object SuiteRepository {
                     managerNote = s.optString("managerNote", ""),
                     housekeeperNote = s.optString("housekeeperNote", ""),
                     issues = issues,
-                    inventory = inventory
+                    inventory = inventory,
+                    scheduledDate = if (s.has("scheduledDate")) s.getString("scheduledDate") else null
                 )
             )
         }
@@ -219,34 +223,74 @@ object SuiteRepository {
         InventoryItem("Shampoo bottles", 2, 2)
     )
 
-    /** The 3 demo suites shown on the very first run. */
-    private fun seedSuites(): List<Suite> = listOf(
-        Suite(
-            id = "suite_1",
-            name = "Suite 1",
-            address = "101 Ocean Drive, Suite 1",
-            tasks = defaultTasks("1"),
-            priority = Priority.URGENT,
-            managerNote = "Guest arrives at 3 pm. Extra crib needed.",
-            inventory = defaultInventory()
-        ),
-        Suite(
-            id = "suite_2",
-            name = "Suite 2",
-            address = "204 Sunset Blvd, Suite 2",
-            tasks = defaultTasks("2"),
-            priority = Priority.NORMAL,
-            inventory = defaultInventory()
-        ),
-        Suite(
-            id = "suite_3",
-            name = "Suite 3",
-            address = "37 Harbour Street, Suite 3",
-            tasks = defaultTasks("3"),
-            priority = Priority.HIGH,
-            inventory = defaultInventory()
+    fun formatDate(calendar: Calendar): String {
+        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        return sdf.format(calendar.time)
+    }
+
+    /** The 3 demo suites shown on the very first run, with 3 different dates. */
+    private fun seedSuites(): List<Suite> {
+        val today = Calendar.getInstance()
+        val tomorrow = Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, 1) }
+        val dayAfter = Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, 2) }
+
+        return listOf(
+            Suite(
+                id = "suite_1",
+                name = "Suite 1",
+                address = "101 Ocean Drive, Suite 1",
+                tasks = defaultTasks("1"),
+                priority = Priority.URGENT,
+                managerNote = "Guest arrives at 3 pm. Extra crib needed.",
+                inventory = defaultInventory(),
+                scheduledDate = formatDate(today)
+            ),
+            Suite(
+                id = "suite_2",
+                name = "Suite 2",
+                address = "204 Sunset Blvd, Suite 2",
+                tasks = defaultTasks("2"),
+                priority = Priority.NORMAL,
+                inventory = defaultInventory(),
+                scheduledDate = formatDate(tomorrow)
+            ),
+            Suite(
+                id = "suite_3",
+                name = "Suite 3",
+                address = "37 Harbour Street, Suite 3",
+                tasks = defaultTasks("3"),
+                priority = Priority.HIGH,
+                inventory = defaultInventory(),
+                scheduledDate = formatDate(dayAfter)
+            )
         )
-    )
+    }
+
+    /** Updates the scheduled date for a suite and saves it. */
+    fun updateSuiteDate(id: String, date: String?) {
+        val suite = getSuiteById(id)
+        suite?.let {
+            it.scheduledDate = date
+        }
+        save()
+    }
+
+    /** Gets all suites scheduled on a specific date (yyyy-MM-dd). */
+    fun getSuitesByDate(date: String): List<Suite> {
+        return suites.filter { it.scheduledDate == date }
+    }
+
+    /** Returns a map of date strings (yyyy-MM-dd) to number of suites scheduled on that date. */
+    fun getDatesWithSuites(): Map<String, Int> {
+        val map = mutableMapOf<String, Int>()
+        for (s in suites) {
+            val d = s.scheduledDate
+            if (!d.isNullOrBlank()) {
+                map[d] = (map[d] ?: 0) + 1
+            }
+        }
+        return map
+    }
 
     /** Assigned suites, most urgent first. */
     fun getAssignedSuites(): List<Suite> {

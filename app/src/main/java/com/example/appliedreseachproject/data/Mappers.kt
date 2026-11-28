@@ -23,6 +23,7 @@ fun Suite.toEntity(syncStatus: String = "PENDING") = SuiteEntity(
     assignedTo = assignedTo,
     managerNote = managerNote,
     housekeeperNote = housekeeperNote,
+    scheduledDate = scheduledDate,
     syncStatus = syncStatus, // PENDING until sent to the server
     updatedAt = System.currentTimeMillis() // last time it changed
 )
@@ -97,6 +98,7 @@ fun SuiteWithDetails.toSuite(): Suite {
         // Put inventory back in order
         inventory = inventory.sortedBy { it.position }
             .map { InventoryItem(it.name, it.expected, it.counted) }
-            .toMutableList()
+            .toMutableList(),
+        scheduledDate = suite.scheduledDate
     )
 }
