@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Housekeeping.Api/Housekeeping.Api.csproj" />
+  <Project Path="Housekeeping.Core/Housekeeping.Core.csproj" />
+  <Project Path="Housekeeping.Infrastructure/Housekeeping.Infrastructure.csproj" />
+</Solution>
