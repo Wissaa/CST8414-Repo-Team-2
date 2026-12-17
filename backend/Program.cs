@@ -9,6 +9,7 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
 builder.Services.AddSingleton<DatabaseService>();
+builder.Services.AddSingleton<SqliteDatabaseService>();
 
 builder.Services.AddCors(options =>
 {
