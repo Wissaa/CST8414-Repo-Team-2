@@ -5,9 +5,11 @@ namespace CST8414.Backend.Controllers;
 
 public abstract class DatabaseController(DatabaseService db) : ControllerBase
 {
+    protected DatabaseService Db { get; } = db;
+
     protected async Task<IActionResult> Query(string sql, bool single = false, params (string Name, object? Value)[] parameters)
     {
-        await using var connection = db.GetConnection();
+        await using var connection = Db.GetConnection();
         await connection.OpenAsync();
         await using var command = connection.CreateCommand();
         command.CommandText = sql;
@@ -24,5 +26,51 @@ public abstract class DatabaseController(DatabaseService db) : ControllerBase
         }
         if (single) return rows.Count == 0 ? NotFound() : Ok(rows[0]);
         return Ok(rows);
+    }
+
+    protected async Task<int> Execute(
+        string sql,
+        params (string Name, object? Value)[] parameters)
+    {
+        await using var connection = Db.GetConnection();
+        await connection.OpenAsync();
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+
+        foreach (var (name, value) in parameters)
+            command.Parameters.AddWithValue(
+                name, value ?? DBNull.Value);
+
+        return await command.ExecuteNonQueryAsync();
+    }
+
+    protected async Task<long> Execute(
+        MySqlConnector.MySqlConnection connection,
+        MySqlConnector.MySqlTransaction transaction,
+        string sql,
+        params (string Name, object? Value)[] parameters)
+    {
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = sql;
+
+        foreach (var (name, value) in parameters)
+            command.Parameters.AddWithValue(
+                name, value ?? DBNull.Value);
+
+        await command.ExecuteNonQueryAsync();
+        return command.LastInsertedId;
+    }
+    protected async Task<long> Insert(string sql, params (string Name, object? Value)[] parameters)
+    {
+        await using var connection = Db.GetConnection();
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        foreach (var (name, value) in parameters)
+            command.Parameters.AddWithValue(name, value ?? DBNull.Value);
+        await command.ExecuteNonQueryAsync();
+        return command.LastInsertedId;
     }
 }
