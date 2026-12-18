@@ -1,0 +1,59 @@
+/* Design tokens: the only file that contains raw colour values. */
+:root {
+  /* Neutrals */
+  --sf-ink: #1b2528;
+  --sf-muted: #4f5d61;
+  --sf-canvas: #eef1ef;
+  --sf-surface: #ffffff;
+  --sf-surface-2: #f6f8f7;
+  --sf-line: #cfd7d5;
+  --sf-line-strong: #9fb0ad;
+
+  /* Brand and focus */
+  --sf-brand: #1d5c57;
+  --sf-brand-hover: #164a46;
+  --sf-brand-tint: #e0eeec;
+  --sf-focus: #0a5acf;
+  --sf-focus-on-dark: #8fb8ff;
+
+  /* Rail (sidebar) */
+  --sf-rail: #17302f;
+  --sf-rail-ink: #e4edeb;
+  --sf-rail-muted: #a9c0bc;
+  --sf-rail-active: #234846;
+
+  /* Status: text colour, tint, and mark colour for charts */
+  --sf-ok: #1f6b3f;     --sf-ok-bg: #e3f1e8;   --sf-ok-mark: #2e7d4f;
+  --sf-due: #7a4e00;    --sf-due-bg: #fbefd2;  --sf-due-mark: #b7791f;
+  --sf-bad: #a8231b;    --sf-bad-bg: #fbe4e1;  --sf-bad-mark: #b3261e;
+  --sf-info: #34566f;   --sf-info-bg: #e4ecf2; --sf-info-mark: #3f6f8f;
+  --sf-neutral: #3d4a4d; --sf-neutral-bg: #e6ebe9; --sf-neutral-mark: #7c8c90;
+
+  /* Type */
+  --sf-font: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --sf-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, Menlo, monospace;
+  --sf-t-12: 0.75rem;
+  --sf-t-13: 0.8125rem;
+  --sf-t-14: 0.875rem;
+  --sf-t-16: 1rem;
+  --sf-t-20: 1.25rem;
+  --sf-t-28: 1.75rem;
+
+  /* Shape and space */
+  --sf-r-1: 2px;
+  --sf-r-2: 4px;
+  --sf-r-3: 8px;
+  --sf-s-1: 4px;
+  --sf-s-2: 8px;
+  --sf-s-3: 12px;
+  --sf-s-4: 16px;
+  --sf-s-5: 24px;
+  --sf-s-6: 32px;
+  --sf-rail-w: 216px;
+  --sf-row-h: 36px;
+  --sf-shadow-overlay: 0 12px 32px rgba(23, 48, 47, 0.22);
+}
+
+@media (prefers-contrast: more) {
+  :root { --sf-line: #6f817e; --sf-muted: #2f3b3e; }
+}
