@@ -5,7 +5,7 @@ namespace CST8414.Backend.Controllers;
 
 [ApiController]
 [Route("api/properties")]
-public class PropertiesController(DatabaseService db) : DatabaseController(db)
+public class PropertiesController(IDatabaseService db) : DatabaseController(db)
 {
     public record PropertyRequest(
         int OwnerId,
@@ -69,7 +69,7 @@ public class PropertiesController(DatabaseService db) : DatabaseController(db)
     {
         var id = await Insert("""
             INSERT INTO Property (`ownerid`, `createdid`, `createdon`, `updatedid`, `updatedon`, `name`, `status`, `regionid`, `cityid`, `street`, `postalcode`, `glat`, `glong`, `propertycode`, `webpublished`, `webindexed`, `weburl`, `assignedgsm`, `assignedhousekeeper`, `propertymanager`, `assignedgem`, `has0bed`, `has1bed`, `has2bed`, `has3bed`, `has4bed`, `has5bed`, `has6bed`, `rate0bed`, `rate1bed`, `rate2bed`, `rate3bed`, `rate4bed`, `rate5bed`, `rate6bed`, `bathcount`, `minstaylength`, `alliance`, `contractrateexclude`)
-            VALUES (@ownerid, @userid, NOW(), @userid, NOW(), @name, @status, @regionid, @cityid, @street, @postalcode, @glat, @glong, @propertycode, @webpublished, @webindexed, @weburl, @assignedgsm, @assignedhousekeeper, @propertymanager, @assignedgem, @has0bed, @has1bed, @has2bed, @has3bed, @has4bed, @has5bed, @has6bed, @rate0bed, @rate1bed, @rate2bed, @rate3bed, @rate4bed, @rate5bed, @rate6bed, @bathcount, @minstaylength, @alliance, @contractrateexclude)
+            VALUES (@ownerid, @userid, CURRENT_TIMESTAMP, @userid, CURRENT_TIMESTAMP, @name, @status, @regionid, @cityid, @street, @postalcode, @glat, @glong, @propertycode, @webpublished, @webindexed, @weburl, @assignedgsm, @assignedhousekeeper, @propertymanager, @assignedgem, @has0bed, @has1bed, @has2bed, @has3bed, @has4bed, @has5bed, @has6bed, @rate0bed, @rate1bed, @rate2bed, @rate3bed, @rate4bed, @rate5bed, @rate6bed, @bathcount, @minstaylength, @alliance, @contractrateexclude)
             """,
             ("@ownerid", request.OwnerId),
             ("@userid", request.UserId),
@@ -114,7 +114,7 @@ public class PropertiesController(DatabaseService db) : DatabaseController(db)
     public async Task<IActionResult> Update(int id, PropertyRequest request)
     {
         var affected = await Execute("""
-            UPDATE Property SET `name` = @name, `status` = @status, `regionid` = @regionid, `cityid` = @cityid, `street` = @street, `postalcode` = @postalcode, `glat` = @glat, `glong` = @glong, `propertycode` = @propertycode, `webpublished` = @webpublished, `webindexed` = @webindexed, `weburl` = @weburl, `assignedgsm` = @assignedgsm, `assignedhousekeeper` = @assignedhousekeeper, `propertymanager` = @propertymanager, `assignedgem` = @assignedgem, `has0bed` = @has0bed, `has1bed` = @has1bed, `has2bed` = @has2bed, `has3bed` = @has3bed, `has4bed` = @has4bed, `has5bed` = @has5bed, `has6bed` = @has6bed, `rate0bed` = @rate0bed, `rate1bed` = @rate1bed, `rate2bed` = @rate2bed, `rate3bed` = @rate3bed, `rate4bed` = @rate4bed, `rate5bed` = @rate5bed, `rate6bed` = @rate6bed, `bathcount` = @bathcount, `minstaylength` = @minstaylength, `alliance` = @alliance, `contractrateexclude` = @contractrateexclude, `updatedid` = @userid, `updatedon` = NOW() WHERE id = @id
+            UPDATE Property SET `name` = @name, `status` = @status, `regionid` = @regionid, `cityid` = @cityid, `street` = @street, `postalcode` = @postalcode, `glat` = @glat, `glong` = @glong, `propertycode` = @propertycode, `webpublished` = @webpublished, `webindexed` = @webindexed, `weburl` = @weburl, `assignedgsm` = @assignedgsm, `assignedhousekeeper` = @assignedhousekeeper, `propertymanager` = @propertymanager, `assignedgem` = @assignedgem, `has0bed` = @has0bed, `has1bed` = @has1bed, `has2bed` = @has2bed, `has3bed` = @has3bed, `has4bed` = @has4bed, `has5bed` = @has5bed, `has6bed` = @has6bed, `rate0bed` = @rate0bed, `rate1bed` = @rate1bed, `rate2bed` = @rate2bed, `rate3bed` = @rate3bed, `rate4bed` = @rate4bed, `rate5bed` = @rate5bed, `rate6bed` = @rate6bed, `bathcount` = @bathcount, `minstaylength` = @minstaylength, `alliance` = @alliance, `contractrateexclude` = @contractrateexclude, `updatedid` = @userid, `updatedon` = CURRENT_TIMESTAMP WHERE id = @id
             """,
             ("@userid", request.UserId),
             ("@name", request.Name),

@@ -11,19 +11,14 @@ builder.Services.AddOpenApi();
 builder.Services.AddSingleton<DatabaseService>();
 builder.Services.AddSingleton<SqliteDatabaseService>();
 
-builder.Services.AddSingleton<IDatabaseService>(services =>
-{
-    var provider = builder.Configuration["DatabaseProvider"];
-
-    return provider?.ToLowerInvariant() switch
+builder.Services.AddSingleton<IDatabaseService>(sp =>
+    (builder.Configuration["DatabaseProvider"] ?? "MySQL") switch
     {
-        "sqlite" => services
-            .GetRequiredService<SqliteDatabaseService>(),
-
-        _ => services
-            .GetRequiredService<DatabaseService>()
-    };
-});
+        "SQLite" => sp.GetRequiredService<SqliteDatabaseService>(),
+        "MySQL" => sp.GetRequiredService<DatabaseService>(),
+        _ => throw new InvalidOperationException(
+            "Unknown DatabaseProvider")
+    });
 
 builder.Services.AddCors(options =>
 {

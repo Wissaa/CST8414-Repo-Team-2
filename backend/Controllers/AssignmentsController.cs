@@ -5,7 +5,7 @@ namespace CST8414.Backend.Controllers;
 
 [ApiController]
 [Route("api/assignments")]
-public class AssignmentsController(DatabaseService db) : DatabaseController(db)
+public class AssignmentsController(IDatabaseService db) : DatabaseController(db)
 {
 
     public record AssignmentRequest(
@@ -42,11 +42,11 @@ public class AssignmentsController(DatabaseService db) : DatabaseController(db)
         await using var transaction =
             await connection.BeginTransactionAsync();
 
-        var id = await Execute(connection, transaction, """
+        var id = await Insert(connection, transaction, """
                                                         INSERT INTO ActivityBase
                                                             (ownerid, createdid, createdon, updatedid, updatedon, status, name, activitystatus, duedate, comments)
                                                         VALUES
-                                                            (@ownerid, @userid, NOW(), @userid, NOW(), @active, @name, @status, @duedate, @comments)
+                                                            (@ownerid, @userid, CURRENT_TIMESTAMP, @userid, CURRENT_TIMESTAMP, @active, @name, @status, @duedate, @comments)
                                                         """,
             ("@ownerid", assignment.OwnerId),
             ("@userid", assignment.UserId),
@@ -85,30 +85,53 @@ public class AssignmentsController(DatabaseService db) : DatabaseController(db)
         await using var transaction =
             await connection.BeginTransactionAsync();
 
-        await Execute(connection, transaction, """
-                                               UPDATE ActivityBase a
-                                               JOIN ActivityHouseKeeping h ON h.activityid = a.id
-                                               SET a.updatedid = @userid, a.updatedon = NOW(), a.status = @active, a.name = @name,
-                                                   a.activitystatus = @status,
-                                                   a.duedate = @duedate,
-                                                   a.comments = @comments,
-                                                   h.housekeepingtype = @type,
-                                                   h.suiteid = @suiteid,
-                                                   h.reservationid = @reservationid,
-                                                   h.housekeeperid = @housekeeperid
-                                               WHERE a.id = @id
-                                               """,
+        // SQLite cannot update two joined tables in one UPDATE.
+        // Keep both writes in the same transaction on either provider.
+        var affected = await Execute(connection, transaction, """
+            UPDATE ActivityBase
+            SET updatedid = @userid, updatedon = CURRENT_TIMESTAMP,
+                status = @active, name = @name, activitystatus = @status,
+                duedate = @duedate, comments = @comments
+            WHERE id = @id
+            """,
             ("@userid", assignment.UserId),
             ("@active", assignment.Status),
             ("@name", assignment.Name),
             ("@status", assignment.ActivityStatus),
             ("@duedate", assignment.DueDate),
             ("@comments", assignment.Comments),
+            ("@id", id));
+
+        var childAffected = await Execute(connection, transaction, """
+            UPDATE ActivityHouseKeeping
+            SET housekeepingtype = @type, suiteid = @suiteid,
+                reservationid = @reservationid, housekeeperid = @housekeeperid
+            WHERE activityid = @id
+            """,
             ("@type", assignment.HousekeepingType),
             ("@suiteid", assignment.SuiteId),
             ("@reservationid", assignment.ReservationId),
             ("@housekeeperid", assignment.HousekeeperId),
             ("@id", id));
+
+        // Some provider configurations report zero for an unchanged row.
+        // Distinguish that from a missing assignment before committing.
+        if (affected == 0 || childAffected == 0)
+        {
+            await using var check = connection.CreateCommand();
+            check.Transaction = transaction;
+            check.CommandText = """
+                SELECT COUNT(*) FROM ActivityBase a
+                JOIN ActivityHouseKeeping h ON h.activityid = a.id
+                WHERE a.id = @id
+                """;
+            AddParameters(check, ("@id", id));
+            if (Convert.ToInt64(await check.ExecuteScalarAsync()) == 0)
+            {
+                await transaction.RollbackAsync();
+                return NotFound();
+            }
+        }
 
         await transaction.CommitAsync();
 
@@ -129,7 +152,7 @@ public class AssignmentsController(DatabaseService db) : DatabaseController(db)
                               DELETE FROM ActivityHouseKeeping
                               WHERE activityid = @id
                               """;
-        command.Parameters.AddWithValue("@id", id);
+        AddParameters(command, ("@id", id));
 
         if (await command.ExecuteNonQueryAsync() == 0)
             return NotFound();

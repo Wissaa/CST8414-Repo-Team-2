@@ -5,7 +5,7 @@ namespace CST8414.Backend.Controllers;
 
 [ApiController]
 [Route("api/amenities")]
-public class AmenitiesController(DatabaseService db) : DatabaseController(db)
+public class AmenitiesController(IDatabaseService db) : DatabaseController(db)
 {
     public record AmenityRequest(
         int OwnerId,
@@ -44,7 +44,7 @@ public class AmenitiesController(DatabaseService db) : DatabaseController(db)
     {
         var id = await Insert("""
             INSERT INTO Amenity (`ownerid`, `createdid`, `createdon`, `updatedid`, `updatedon`, `name`, `status`, `type`, `level`, `agroup`, `sortorder`, `icon`, `frname`, `website`, `sellsheet`, `email`, `filterable`, `editorder`, `deprecated`, `options`)
-            VALUES (@ownerid, @userid, NOW(), @userid, NOW(), @name, @status, @type, @level, @agroup, @sortorder, @icon, @frname, @website, @sellsheet, @email, @filterable, @editorder, @deprecated, @options)
+            VALUES (@ownerid, @userid, CURRENT_TIMESTAMP, @userid, CURRENT_TIMESTAMP, @name, @status, @type, @level, @agroup, @sortorder, @icon, @frname, @website, @sellsheet, @email, @filterable, @editorder, @deprecated, @options)
             """,
             ("@ownerid", request.OwnerId),
             ("@userid", request.UserId),
@@ -70,7 +70,7 @@ public class AmenitiesController(DatabaseService db) : DatabaseController(db)
     public async Task<IActionResult> Update(int id, AmenityRequest request)
     {
         var affected = await Execute("""
-            UPDATE Amenity SET `name` = @name, `status` = @status, `type` = @type, `level` = @level, `agroup` = @agroup, `sortorder` = @sortorder, `icon` = @icon, `frname` = @frname, `website` = @website, `sellsheet` = @sellsheet, `email` = @email, `filterable` = @filterable, `editorder` = @editorder, `deprecated` = @deprecated, `options` = @options, `updatedid` = @userid, `updatedon` = NOW() WHERE id = @id
+            UPDATE Amenity SET `name` = @name, `status` = @status, `type` = @type, `level` = @level, `agroup` = @agroup, `sortorder` = @sortorder, `icon` = @icon, `frname` = @frname, `website` = @website, `sellsheet` = @sellsheet, `email` = @email, `filterable` = @filterable, `editorder` = @editorder, `deprecated` = @deprecated, `options` = @options, `updatedid` = @userid, `updatedon` = CURRENT_TIMESTAMP WHERE id = @id
             """,
             ("@userid", request.UserId),
             ("@name", request.Name),

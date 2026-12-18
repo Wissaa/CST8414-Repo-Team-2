@@ -5,7 +5,7 @@ namespace CST8414.Backend.Controllers;
 
 [ApiController]
 [Route("api/cases")]
-public class CasesController(DatabaseService db) : DatabaseController(db)
+public class CasesController(IDatabaseService db) : DatabaseController(db)
 {
     public record CaseRequest(
         int OwnerId,
@@ -43,7 +43,7 @@ public class CasesController(DatabaseService db) : DatabaseController(db)
     {
         var id = await Insert("""
             INSERT INTO ServiceCase (`ownerid`, `createdid`, `createdon`, `updatedid`, `updatedon`, `name`, `status`, `regionid`, `verifier`, `casestatusid`, `casepriorityid`, `subjectid`, `casedescription`, `blocking`, `startblock`, `endblock`, `propertyid`, `suiteid`, `casesourceid`)
-            VALUES (@ownerid, @userid, NOW(), @userid, NOW(), @name, @status, @regionid, @verifier, @casestatusid, @casepriorityid, @subjectid, @casedescription, @blocking, @startblock, @endblock, @propertyid, @suiteid, @casesourceid)
+            VALUES (@ownerid, @userid, CURRENT_TIMESTAMP, @userid, CURRENT_TIMESTAMP, @name, @status, @regionid, @verifier, @casestatusid, @casepriorityid, @subjectid, @casedescription, @blocking, @startblock, @endblock, @propertyid, @suiteid, @casesourceid)
             """,
             ("@ownerid", request.OwnerId),
             ("@userid", request.UserId),
@@ -68,7 +68,7 @@ public class CasesController(DatabaseService db) : DatabaseController(db)
     public async Task<IActionResult> Update(int id, CaseRequest request)
     {
         var affected = await Execute("""
-            UPDATE ServiceCase SET `name` = @name, `status` = @status, `regionid` = @regionid, `verifier` = @verifier, `casestatusid` = @casestatusid, `casepriorityid` = @casepriorityid, `subjectid` = @subjectid, `casedescription` = @casedescription, `blocking` = @blocking, `startblock` = @startblock, `endblock` = @endblock, `propertyid` = @propertyid, `suiteid` = @suiteid, `casesourceid` = @casesourceid, `updatedid` = @userid, `updatedon` = NOW() WHERE id = @id
+            UPDATE ServiceCase SET `name` = @name, `status` = @status, `regionid` = @regionid, `verifier` = @verifier, `casestatusid` = @casestatusid, `casepriorityid` = @casepriorityid, `subjectid` = @subjectid, `casedescription` = @casedescription, `blocking` = @blocking, `startblock` = @startblock, `endblock` = @endblock, `propertyid` = @propertyid, `suiteid` = @suiteid, `casesourceid` = @casesourceid, `updatedid` = @userid, `updatedon` = CURRENT_TIMESTAMP WHERE id = @id
             """,
             ("@userid", request.UserId),
             ("@name", request.Name),

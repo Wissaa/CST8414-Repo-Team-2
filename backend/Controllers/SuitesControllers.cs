@@ -5,7 +5,7 @@ namespace CST8414.Backend.Controllers;
 
 [ApiController]
 [Route("api/suites")]
-public class SuitesController(DatabaseService db)
+public class SuitesController(IDatabaseService db)
     : DatabaseController(db)
 {
     public record SuiteRequest(
@@ -52,7 +52,7 @@ public class SuitesController(DatabaseService db)
     {
         var id = await Insert("""
             INSERT INTO Suite (`ownerid`, `createdid`, `createdon`, `updatedid`, `updatedon`, `name`, `bedrooms`, `bathrooms`, `sqft`, `superintendentid`, `phone`, `wifi`, `accesscode`, `mailbox`, `parkingnotes`, `storagenotes`, `guestregistration`, `guestlink`, `code`, `status`, `statusid`, `accountingnotes`, `alliance`)
-            VALUES (@ownerid, @userid, NOW(), @userid, NOW(), @name, @bedrooms, @bathrooms, @sqft, @superintendentid, @phone, @wifi, @accesscode, @mailbox, @parkingnotes, @storagenotes, @guestregistration, @guestlink, @code, @status, @statusid, @accountingnotes, @alliance)
+            VALUES (@ownerid, @userid, CURRENT_TIMESTAMP, @userid, CURRENT_TIMESTAMP, @name, @bedrooms, @bathrooms, @sqft, @superintendentid, @phone, @wifi, @accesscode, @mailbox, @parkingnotes, @storagenotes, @guestregistration, @guestlink, @code, @status, @statusid, @accountingnotes, @alliance)
             """,
             ("@ownerid", request.OwnerId),
             ("@userid", request.UserId),
@@ -81,7 +81,7 @@ public class SuitesController(DatabaseService db)
     public async Task<IActionResult> Update(int id, SuiteRequest request)
     {
         var affected = await Execute("""
-            UPDATE Suite SET `name` = @name, `bedrooms` = @bedrooms, `bathrooms` = @bathrooms, `sqft` = @sqft, `superintendentid` = @superintendentid, `phone` = @phone, `wifi` = @wifi, `accesscode` = @accesscode, `mailbox` = @mailbox, `parkingnotes` = @parkingnotes, `storagenotes` = @storagenotes, `guestregistration` = @guestregistration, `guestlink` = @guestlink, `code` = @code, `status` = @status, `statusid` = @statusid, `accountingnotes` = @accountingnotes, `alliance` = @alliance, `updatedid` = @userid, `updatedon` = NOW() WHERE id = @id
+            UPDATE Suite SET `name` = @name, `bedrooms` = @bedrooms, `bathrooms` = @bathrooms, `sqft` = @sqft, `superintendentid` = @superintendentid, `phone` = @phone, `wifi` = @wifi, `accesscode` = @accesscode, `mailbox` = @mailbox, `parkingnotes` = @parkingnotes, `storagenotes` = @storagenotes, `guestregistration` = @guestregistration, `guestlink` = @guestlink, `code` = @code, `status` = @status, `statusid` = @statusid, `accountingnotes` = @accountingnotes, `alliance` = @alliance, `updatedid` = @userid, `updatedon` = CURRENT_TIMESTAMP WHERE id = @id
             """,
             ("@userid", request.UserId),
             ("@name", request.Name),

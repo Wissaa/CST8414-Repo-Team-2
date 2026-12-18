@@ -5,7 +5,7 @@ namespace CST8414.Backend.Controllers;
 
 [ApiController]
 [Route("api/inventory")]
-public class InventoryController(DatabaseService db) : DatabaseController(db)
+public class InventoryController(IDatabaseService db) : DatabaseController(db)
 {
     public record InventoryRequest(
         int OwnerId,
@@ -42,7 +42,7 @@ public class InventoryController(DatabaseService db) : DatabaseController(db)
     {
         var id = await Insert("""
             INSERT INTO InventoryProduct (`ownerid`, `createdid`, `createdon`, `updatedid`, `updatedon`, `name`, `status`, `baseprice`, `qboitemid`, `producttype`, `regionid`, `propertyid`, `suiteid`, `startdate`, `enddate`, `taxable`, `description`, `cityid`)
-            VALUES (@ownerid, @userid, NOW(), @userid, NOW(), @name, @status, @baseprice, @qboitemid, @producttype, @regionid, @propertyid, @suiteid, @startdate, @enddate, @taxable, @description, @cityid)
+            VALUES (@ownerid, @userid, CURRENT_TIMESTAMP, @userid, CURRENT_TIMESTAMP, @name, @status, @baseprice, @qboitemid, @producttype, @regionid, @propertyid, @suiteid, @startdate, @enddate, @taxable, @description, @cityid)
             """,
             ("@ownerid", request.OwnerId),
             ("@userid", request.UserId),
@@ -66,7 +66,7 @@ public class InventoryController(DatabaseService db) : DatabaseController(db)
     public async Task<IActionResult> Update(int id, InventoryRequest request)
     {
         var affected = await Execute("""
-            UPDATE InventoryProduct SET `name` = @name, `status` = @status, `baseprice` = @baseprice, `qboitemid` = @qboitemid, `producttype` = @producttype, `regionid` = @regionid, `propertyid` = @propertyid, `suiteid` = @suiteid, `startdate` = @startdate, `enddate` = @enddate, `taxable` = @taxable, `description` = @description, `cityid` = @cityid, `updatedid` = @userid, `updatedon` = NOW() WHERE id = @id
+            UPDATE InventoryProduct SET `name` = @name, `status` = @status, `baseprice` = @baseprice, `qboitemid` = @qboitemid, `producttype` = @producttype, `regionid` = @regionid, `propertyid` = @propertyid, `suiteid` = @suiteid, `startdate` = @startdate, `enddate` = @enddate, `taxable` = @taxable, `description` = @description, `cityid` = @cityid, `updatedid` = @userid, `updatedon` = CURRENT_TIMESTAMP WHERE id = @id
             """,
             ("@userid", request.UserId),
             ("@name", request.Name),
