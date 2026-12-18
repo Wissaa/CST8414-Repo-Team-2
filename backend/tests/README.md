@@ -1,0 +1,1 @@
+For running unit tests: run `CRUD_TEST_DEV=1 dotnet test tests/` from the `backend` directory.
