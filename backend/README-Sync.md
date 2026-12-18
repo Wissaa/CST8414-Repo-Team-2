@@ -1,173 +1,52 @@
-# SQLite–MySQL Synchronization
+# Room schema SQLite–MySQL synchronization
 
-The CST8414 backend supports local SQLite storage and bidirectional synchronization with a MySQL/MariaDB database. The backend can continue serving its CRUD endpoints using SQLite when MySQL is unavailable, then synchronize changes once the remote database becomes reachable again.
+Supports the four cloud tables: suites (id), tasks (suiteId,id), issues
+(suiteId,id) and inventory_items (suiteId,name). The backend uses a dedicated
+housekeeping-room.db SQLite file by default. Never point it at the old schema.
 
-## Prerequisites
-
-- .NET 10 SDK and ASP.NET Core runtime.
-- A reachable MySQL/MariaDB database initialized with the project's MySQL schema.
-- A valid `ConnectionStrings:HousekeepingDB` connection string in the backend configuration (for example, .NET user secrets). Do not commit credentials.
-- The project's `Database/SQLiteSchema.sql` file. The backend initializes its local SQLite database at startup.
-
-Run the following commands from the `backend/` directory.
-
-## Selecting the database provider
-
-MySQL is the default provider. SQLite can be selected explicitly without changing the controllers.
-
-**Linux / macOS (Bash):**
+With the API stopped and both databases accessible, from backend/ (Linux or Windows):
 
 ```bash
-DatabaseProvider=MySQL dotnet run
-DatabaseProvider=SQLite dotnet run
-```
-
-**Windows (PowerShell):**
-
-```powershell
-$env:DatabaseProvider = "MySQL"
-dotnet run
-# Stop the server with Ctrl+C before switching.
-$env:DatabaseProvider = "SQLite"
-dotnet run
-```
-
-Alternatively, on either platform:
-
-```bash
-dotnet run -- --DatabaseProvider=SQLite
-```
-
-The API uses the selected provider for CRUD requests. The explicit MySQL and SQLite health endpoints are available at `/api/health` and `/api/health/sqlite`, respectively.
-
-## Running synchronization
-
-Stop the API and other writers before synchronizing. Both databases must be accessible. Use a development database and back up existing data before applying changes.
-
-```bash
-# Preview differences without applying changes.
 dotnet run -- --SyncMode=check
-
-# Synchronize changes and save the common baseline.
 dotnet run -- --SyncMode=apply
-
-# Verify that the databases now match.
 dotnet run -- --SyncMode=check
 ```
 
-These commands work on Linux and Windows. Sync mode runs as a command-line operation and exits instead of starting the HTTP server. It connects to both databases regardless of the selected API provider.
+Check mode previews changes. Apply mode makes changes and records the common
+baseline. A successful final check reports IdenticalBeforeSync=true, no pending
+pushes/pulls/deletions and no conflicts. The initial sync pulls existing cloud
+records into an empty local database. Use a disposable target first; shared data
+should only be synchronized with the team's agreement. Stop other writers.
 
-A successful verification after synchronizing three records looks like this:
+## Offline demo
+1. Run check/apply/check to seed SQLite.
+2. Stop the server and disconnect the backend from MySQL.
+3. Run `dotnet run -- --DatabaseProvider=SQLite`. Read /api/suites.
+4. Create a unique synthetic suite (see tests/scripts for a sample payload).
+5. Stop the backend, restore MySQL connectivity, run check/apply/check.
+6. Start with `dotnet run -- --DatabaseProvider=MySQL` and read the new suite.
 
-```json
-{
-  "Applied": false,
-  "IdenticalBeforeSync": true,
-  "Unchanged": 3,
-  "Pulls": 0,
-  "Pushes": 0,
-  "LocalDeletes": 0,
-  "RemoteDeletes": 0,
-  "Conflicts": []
-}
-```
+## Comparison rules
+All rows are normalized and hashed. Keys are serialized arrays, allowing strings
+and composite primary keys without delimiter collisions. The __RoomSyncBaseline
+table records the previous common hashes and __RoomSyncTarget binds the baseline
+to the MySQL host/port/database. Changes on one side propagate, including deletes.
+Conflicting changes block the entire batch. Conflicts identify a table and
+a JSON-serialized primary key. A parent deletion conflicting with a child
+creation is blocked by checking the merged relationships. Resolve manually.
+Insert/update parents before children and delete children before parents.
 
-| Field | Meaning |
-| --- | --- |
-| Applied | Whether the synchronization changes and baseline were committed. False in check mode. |
-| IdenticalBeforeSync | Whether the scoped records matched before this invocation. |
-| Unchanged | Number of matching entries in the comparison. |
-| Pulls | Records to insert or update in SQLite from MySQL. |
-| Pushes | Records to insert or update in MySQL from SQLite. |
-| LocalDeletes | Records to delete from SQLite. |
-| RemoteDeletes | Records to delete from MySQL. |
-| Conflicts | Table names and record IDs requiring manual resolution. |
+Both databases use transactions and are reread for consistency before commit.
+MySQL commits first; this is not an atomic distributed transaction. If commit
+outcome is unclear, stop writes and check again before recovery.
+MySQL must use InnoDB. Use consistent case and spelling in IDs and inventory
+names (the MySQL server may use case-insensitive collation). Key collisions may
+cause a database error and require manual resolution.
 
-The desired final check has `IdenticalBeforeSync: true`, zero pending changes and an empty conflict list. An apply run can correctly report `IdenticalBeforeSync: false` even when it successfully synchronizes the databases.
+Provider switching and synchronization are manual, not automatic. This is
+backend-side offline support; it does not itself sync the Android Room database.
+Use a separate local SQLite database per MySQL target. This scans all four tables
+and is intended for development/demo, not production concurrent workloads.
 
-## Offline demonstration
-
-1. With MySQL reachable, run check, apply and check to establish a common baseline.
-2. Stop the backend. Disconnect it from the remote database, or stop **your own local** MariaDB development service (on Arch Linux, `sudo systemctl stop mariadb`).
-3. Start the backend with `dotnet run -- --DatabaseProvider=SQLite`.
-4. Read existing records using `GET /api/amenities` and create a new synthetic record using `POST /api/amenities` (example below).
-5. Stop the backend and restore MySQL connectivity. For the local Arch Linux test instance, use `sudo systemctl start mariadb`.
-6. Run sync in check mode. A single new amenity should result in `Pushes: 1`, assuming no other changes or conflicts.
-7. Run apply mode, then check again. The databases should match.
-8. Start the backend with `dotnet run -- --DatabaseProvider=MySQL` and retrieve the new record using its ID.
-
-To demonstrate the reverse direction, create a different test record using the MySQL provider, then run check/apply/check. The new record should be pulled into SQLite.
-
-### Example amenity
-
-Send the following JSON to `POST http://localhost:5209/api/amenities` with the `Content-Type: application/json` header (use the port printed by your backend if different):
-
-```json
-{
-  "ownerId": 1,
-  "userId": 1,
-  "name": "Offline Sync Test",
-  "status": true,
-  "type": 1,
-  "level": 1,
-  "agroup": "Test",
-  "sortOrder": 999,
-  "icon": "test",
-  "frName": "Test",
-  "website": false,
-  "sellSheet": false,
-  "email": false,
-  "filterable": false,
-  "editOrder": 1,
-  "deprecated": false,
-  "options": "{}"
-}
-```
-
-Use valid development owner/user IDs. Expect HTTP 201 Created; keep the record until synchronization is complete. The existing CRUD test scripts clean up their own records and are not a substitute for this offline sync demonstration.
-
-## How synchronization works
-
-The implementation is located in `Data/DatabaseSyncService.cs`.
-
-- Records are matched by primary key and compared using SHA-256 hashes of their normalized column values.
-- SQLite stores hashes from the last successful sync in `__SyncBaseline` and the associated MySQL target in `__SyncTarget`.
-- Initial synchronization merges records present on only one side. Later synchronizations compare both current versions with the saved baseline to determine the direction of changes.
-- Inserts, updates and deletions are supported. If both sides changed the same record differently, the sync reports a conflict instead of silently overwriting either version.
-- Before committing, the service rereads both databases to verify that the synchronized records match.
-
-### Synchronized tables
-
-| API resource | Database tables |
-| --- | --- |
-| Amenities | Amenity |
-| Inventory | InventoryProduct |
-| Suites | Suite |
-| Assignments | ActivityBase, ActivityHouseKeeping |
-| Properties | Property |
-| Cases | ServiceCase |
-| Lookups | LookupValue |
-
-Synchronization covers these eight tables, not every table in the database schema.
-
-## Conflict handling and limitations
-
-- Conflicts prevent the entire batch from being applied. Check the reported table and ID, reconcile the records manually, then run apply and check again. Independently created records with the same ID may conflict; IDs are not automatically remapped.
-- Provider switching and sync are manual. There is no automatic failover or background synchronization.
-- Offline functionality is backend-side: the client must still be able to reach the ASP.NET backend.
-- MySQL must use InnoDB for the synchronized tables, and both schemas must have compatible columns and primary keys.
-- The service uses separate transactions on MySQL and SQLite, committing MySQL first. It is not a distributed atomic transaction. If a commit fails or its outcome is uncertain, stop other writes and run check before attempting recovery.
-- A baseline belongs to a particular MySQL host, port and database. Use a separate SQLite database when switching to another target. Do not reuse a stale baseline after restoring or recreating either database.
-- The implementation scans the scoped tables and is intended for a small development/demo database, not concurrent production synchronization.
-
-## Verification
-
-The following were verified on the local development environment with MariaDB:
-
-- SQLite-to-MySQL creation and synchronization.
-- MySQL-to-SQLite creation and synchronization.
-- Reading and creating records with MariaDB stopped.
-- Synchronizing the offline-created record after MariaDB was restarted.
-- A final check reporting three matching records, no pending changes and no conflicts.
-
-Update and deletion propagation and conflicting edits are implemented but have not yet been separately verified end-to-end.
+The earlier integer-key schema was verified live; this replacement requires a
+fresh .NET build and live sync/CRUD tests against the new schema.

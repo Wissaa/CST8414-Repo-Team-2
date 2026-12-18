@@ -8,7 +8,7 @@ using MySqlConnector;
 namespace CST8414.Backend.Data;
 
 /// <summary>
-/// Manual, three-way synchronization of the tables backing the seven CRUD APIs.
+/// Manual, three-way synchronization of the tables backing the four Room-compatible CRUD APIs.
 /// Run against a development database with the API stopped.
 /// </summary>
 public sealed class DatabaseSyncService(
@@ -16,16 +16,12 @@ public sealed class DatabaseSyncService(
     SqliteDatabaseService sqlite)
 {
     // Parent tables precede dependent tables. Deletes use the reverse order.
-    private static readonly (string Table, string Key)[] Tables =
+    private static readonly (string Table, string[] Keys)[] Tables =
     [
-        ("LookupValue", "id"),
-        ("Property", "id"),
-        ("Suite", "id"),
-        ("Amenity", "id"),
-        ("InventoryProduct", "id"),
-        ("ActivityBase", "id"),
-        ("ActivityHouseKeeping", "activityid"),
-        ("ServiceCase", "id")
+        ("suites", ["id"]),
+        ("tasks", ["suiteId", "id"]),
+        ("issues", ["suiteId", "id"]),
+        ("inventory_items", ["suiteId", "name"])
     ];
 
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
@@ -33,14 +29,14 @@ public sealed class DatabaseSyncService(
     private sealed record Column(string Name, string Type);
     private sealed record Row(string?[] Values, string Hash);
     private sealed record TablePlan(
-        string Table, string Key, Column[] Columns,
-        Dictionary<long, Row> Local, Dictionary<long, Row> Remote,
-        Dictionary<long, string> Baseline);
+        string Table, string[] Keys, Column[] Columns,
+        Dictionary<string, Row> Local, Dictionary<string, Row> Remote,
+        Dictionary<string, string> Baseline);
 
     private enum Direction { None, ToLocal, ToRemote, Conflict }
 
-    private sealed record Change(TablePlan Table, long Id, Direction Direction, Row? Source);
-    public sealed record Conflict(string Table, long Id);
+    private sealed record Change(TablePlan Table, string Id, Direction Direction, Row? Source);
+    public sealed record Conflict(string Table, string Id);
     public sealed record SyncResult(
         bool Applied, bool IdenticalBeforeSync, int Unchanged,
         int Pulls, int Pushes, int LocalDeletes, int RemoteDeletes,
@@ -59,16 +55,16 @@ public sealed class DatabaseSyncService(
         await using var remoteTx = await remote.BeginTransactionAsync(IsolationLevel.RepeatableRead);
 
         await Execute(local, localTx, """
-            CREATE TABLE IF NOT EXISTS __SyncBaseline (
+            CREATE TABLE IF NOT EXISTS __RoomSyncBaseline (
                 table_name TEXT NOT NULL,
-                row_id INTEGER NOT NULL,
+                row_id TEXT NOT NULL,
                 fingerprint TEXT NOT NULL,
                 PRIMARY KEY (table_name, row_id)
             )
             """);
 
         await Execute(local, localTx, """
-            CREATE TABLE IF NOT EXISTS __SyncTarget (
+            CREATE TABLE IF NOT EXISTS __RoomSyncTarget (
                 id INTEGER PRIMARY KEY CHECK (id = 1),
                 target TEXT NOT NULL
             )
@@ -77,7 +73,7 @@ public sealed class DatabaseSyncService(
         var cs = new MySqlConnectionStringBuilder(remote.ConnectionString);
         var target = $"{cs.Server}:{cs.Port}/{cs.Database}";
         var previousTarget = await Scalar(local, localTx,
-            "SELECT target FROM __SyncTarget WHERE id = 1");
+            "SELECT target FROM __RoomSyncTarget WHERE id = 1");
         if (previousTarget is not null && previousTarget != DBNull.Value &&
             !string.Equals(Convert.ToString(previousTarget), target, StringComparison.Ordinal))
             throw new InvalidOperationException(
@@ -98,7 +94,7 @@ public sealed class DatabaseSyncService(
             var plan = new TablePlan(table, key, columns, localRows, remoteRows, baseline);
             plans.Add(plan);
 
-            foreach (long id in localRows.Keys.Union(remoteRows.Keys).Union(baseline.Keys).OrderBy(x => x))
+            foreach (string id in localRows.Keys.Union(remoteRows.Keys).Union(baseline.Keys).OrderBy(x => x))
             {
                 localRows.TryGetValue(id, out var l);
                 remoteRows.TryGetValue(id, out var r);
@@ -120,6 +116,27 @@ public sealed class DatabaseSyncService(
                         changes.Add(new Change(plan, id, direction, l));
                         break;
                 }
+            }
+        }
+
+        // A concurrent parent deletion and child creation must not cascade away
+        // a valid child or fail midway. Validate the projected merged key sets.
+        if (conflicts.Count == 0)
+        {
+            var mergedKeys = plans.ToDictionary(p => p.Table,
+                p => p.Local.Keys.ToHashSet(StringComparer.Ordinal));
+            foreach (var change in changes.Where(c => c.Direction == Direction.ToLocal))
+            {
+                if (change.Source is null) mergedKeys[change.Table.Table].Remove(change.Id);
+                else mergedKeys[change.Table.Table].Add(change.Id);
+            }
+            foreach (var plan in plans.Where(p => p.Keys.Length > 1))
+            foreach (var id in mergedKeys[plan.Table])
+            {
+                var parts = JsonSerializer.Deserialize<string[]>(id)!;
+                var parentKey = JsonSerializer.Serialize(new[] { parts[0] });
+                if (!mergedKeys["suites"].Contains(parentKey))
+                    conflicts.Add(new Conflict(plan.Table, id));
             }
         }
 
@@ -147,23 +164,23 @@ public sealed class DatabaseSyncService(
         // detects unexpected database coercion, truncation or trigger changes.
         foreach (var plan in plans)
         {
-            var l = await ReadRows(local, localTx, plan.Table, plan.Key, plan.Columns, false);
-            var r = await ReadRows(remote, remoteTx, plan.Table, plan.Key, plan.Columns, true);
+            var l = await ReadRows(local, localTx, plan.Table, plan.Keys, plan.Columns, false);
+            var r = await ReadRows(remote, remoteTx, plan.Table, plan.Keys, plan.Columns, true);
 
             if (l.Count != r.Count || l.Any(p => !r.TryGetValue(p.Key, out var row) || row.Hash != p.Value.Hash))
                 throw new InvalidOperationException($"Verification failed for {plan.Table}; synchronization was not committed.");
 
             await Execute(local, localTx,
-                "DELETE FROM __SyncBaseline WHERE table_name = @table", ("@table", plan.Table));
+                "DELETE FROM __RoomSyncBaseline WHERE table_name = @table", ("@table", plan.Table));
             foreach (var (id, row) in l)
                 await Execute(local, localTx, """
-                    INSERT INTO __SyncBaseline (table_name, row_id, fingerprint)
+                    INSERT INTO __RoomSyncBaseline (table_name, row_id, fingerprint)
                     VALUES (@table, @id, @hash)
                     """, ("@table", plan.Table), ("@id", id), ("@hash", row.Hash));
         }
 
         await Execute(local, localTx, """
-            INSERT INTO __SyncTarget (id, target) VALUES (1, @target)
+            INSERT INTO __RoomSyncTarget (id, target) VALUES (1, @target)
             ON CONFLICT(id) DO UPDATE SET target = excluded.target
             """, ("@target", target));
 
@@ -183,7 +200,7 @@ public sealed class DatabaseSyncService(
     }
 
     private static async Task<Column[]> ReadColumns(
-        DbConnection connection, DbTransaction tx, string table, string key)
+        DbConnection connection, DbTransaction tx, string table, string[] key)
     {
         await using (var engine = Command(connection, tx, """
             SELECT ENGINE FROM INFORMATION_SCHEMA.TABLES
@@ -212,14 +229,14 @@ public sealed class DatabaseSyncService(
             if (reader.GetString(2) == "PRI") keys.Add(name);
         }
 
-        if (keys.Count != 1 || !string.Equals(keys[0], key, StringComparison.OrdinalIgnoreCase))
+        if (!keys.SequenceEqual(key, StringComparer.OrdinalIgnoreCase))
             throw new InvalidOperationException($"Unexpected primary key or missing table: {table}");
 
         return columns.ToArray();
     }
 
     private static async Task ValidateLocalSchema(
-        DbConnection connection, DbTransaction tx, string table, string key, Column[] columns)
+        DbConnection connection, DbTransaction tx, string table, string[] key, Column[] columns)
     {
         await using var command = Command(connection, tx, $"PRAGMA table_info({Quote(table)})");
         await using var reader = await command.ExecuteReaderAsync();
@@ -232,22 +249,21 @@ public sealed class DatabaseSyncService(
             if (Convert.ToInt64(reader.GetValue(5)) != 0) keys.Add(name);
         }
 
-        if (!names.SetEquals(columns.Select(c => c.Name)) || keys.Count != 1 ||
-            !string.Equals(keys[0], key, StringComparison.OrdinalIgnoreCase))
+        if (!names.SetEquals(columns.Select(c => c.Name)) || !keys.SequenceEqual(key, StringComparer.OrdinalIgnoreCase))
             throw new InvalidOperationException($"SQLite and MySQL schemas differ for {table}.");
     }
 
-    private static async Task<Dictionary<long, Row>> ReadRows(
-        DbConnection connection, DbTransaction tx, string table, string key,
+    private static async Task<Dictionary<string, Row>> ReadRows(
+        DbConnection connection, DbTransaction tx, string table, string[] key,
         Column[] columns, bool remote)
     {
         var projection = string.Join(", ", columns.Select(c => Quote(c.Name)));
         var sql = $"SELECT {projection} FROM {Quote(table)}" + (remote ? " FOR UPDATE" : "");
         await using var command = Command(connection, tx, sql);
         await using var reader = await command.ExecuteReaderAsync();
-        var rows = new Dictionary<long, Row>();
-        int keyIndex = Array.FindIndex(columns, c =>
-            string.Equals(c.Name, key, StringComparison.OrdinalIgnoreCase));
+        var rows = new Dictionary<string, Row>();
+        var keyIndices = key.Select(k => Array.FindIndex(columns, c =>
+            string.Equals(c.Name, k, StringComparison.OrdinalIgnoreCase))).ToArray();
 
         while (await reader.ReadAsync())
         {
@@ -255,9 +271,8 @@ public sealed class DatabaseSyncService(
             for (int i = 0; i < columns.Length; i++)
                 values[i] = reader.IsDBNull(i) ? null : Normalize(reader.GetValue(i), columns[i].Type);
 
-            long id = long.Parse(values[keyIndex]!, Invariant);
-            if (id <= 0)
-                throw new InvalidOperationException($"Non-positive ID not supported in {table}.");
+            // JSON arrays are unambiguous even if string keys contain delimiters.
+            string id = JsonSerializer.Serialize(keyIndices.Select(i => values[i]).ToArray());
 
             string hash = Convert.ToHexString(
                 SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(values)));
@@ -302,16 +317,16 @@ public sealed class DatabaseSyncService(
         };
     }
 
-    private static async Task<Dictionary<long, string>> ReadBaseline(
+    private static async Task<Dictionary<string, string>> ReadBaseline(
         DbConnection connection, DbTransaction tx, string table)
     {
         await using var command = Command(connection, tx,
-            "SELECT row_id, fingerprint FROM __SyncBaseline WHERE table_name = @table",
+            "SELECT row_id, fingerprint FROM __RoomSyncBaseline WHERE table_name = @table",
             ("@table", table));
         await using var reader = await command.ExecuteReaderAsync();
-        var rows = new Dictionary<long, string>();
+        var rows = new Dictionary<string, string>();
         while (await reader.ReadAsync())
-            rows.Add(reader.GetInt64(0), reader.GetString(1));
+            rows.Add(reader.GetString(0), reader.GetString(1));
         return rows;
     }
 
@@ -325,10 +340,19 @@ public sealed class DatabaseSyncService(
         var plan = change.Table;
         var targetRows = toRemote ? plan.Remote : plan.Local;
 
+        var keyValues = JsonSerializer.Deserialize<string[]>(change.Id)
+            ?? throw new InvalidOperationException("Missing sync key.");
+        if (keyValues.Length != plan.Keys.Length)
+            throw new InvalidOperationException("Invalid sync key length.");
+        var keyParameters = plan.Keys.Select((k, i) =>
+            (Name: $"@k{i}", Value: (object?)keyValues[i])).ToArray();
+        string where = string.Join(" AND ", plan.Keys.Select((k, i) =>
+            $"{Quote(k)} = @k{i}"));
+
         if (change.Source is null)
         {
             await Execute(connection, tx,
-                $"DELETE FROM {Quote(plan.Table)} WHERE {Quote(plan.Key)} = @id", ("@id", change.Id));
+                $"DELETE FROM {Quote(plan.Table)} WHERE {where}", keyParameters);
             return;
         }
 
@@ -337,14 +361,16 @@ public sealed class DatabaseSyncService(
 
         if (targetRows.ContainsKey(change.Id))
         {
+            var keys = new HashSet<string>(plan.Keys, StringComparer.OrdinalIgnoreCase);
+            var nonKeyParameters = parameters.Where((p, i) =>
+                !keys.Contains(plan.Columns[i].Name)).ToArray();
             var set = string.Join(", ", plan.Columns.Select((c, i) => (c, i))
-                .Where(p => !string.Equals(p.c.Name, plan.Key, StringComparison.OrdinalIgnoreCase))
+                .Where(p => !keys.Contains(p.c.Name))
                 .Select(p => $"{Quote(p.c.Name)} = @p{p.i}"));
-            int keyIndex = Array.FindIndex(plan.Columns, c =>
-                string.Equals(c.Name, plan.Key, StringComparison.OrdinalIgnoreCase));
 
             await Execute(connection, tx,
-                $"UPDATE {Quote(plan.Table)} SET {set} WHERE {Quote(plan.Key)} = @p{keyIndex}", parameters);
+                $"UPDATE {Quote(plan.Table)} SET {set} WHERE {where}",
+                nonKeyParameters.Concat(keyParameters).ToArray());
         }
         else
         {

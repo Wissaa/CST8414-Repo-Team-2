@@ -8,9 +8,11 @@ public class SqliteDatabaseService : IDatabaseService
 
     public SqliteDatabaseService(IConfiguration configuration)
     {
-        _connectionString =
+        var settings = new SqliteConnectionStringBuilder(
             configuration.GetConnectionString("LocalDB")
-            ?? "Data Source=housekeeping.db;Foreign Keys=True";
+            ?? "Data Source=housekeeping-room.db");
+        settings.ForeignKeys = true;
+        _connectionString = settings.ToString();
     }
 
     // Equivalent of implementing an interface in java

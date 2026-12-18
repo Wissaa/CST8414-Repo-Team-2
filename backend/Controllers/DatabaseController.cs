@@ -38,11 +38,20 @@ public abstract class DatabaseController(IDatabaseService db) : ControllerBase
             var row = new Dictionary<string, object?>();
             for (int i = 0; i < reader.FieldCount; i++)
                 row[reader.GetName(i)] = reader.IsDBNull(i)
-                    ? null : reader.GetValue(i);
+                    ? null : JsonValue(reader.GetName(i), reader.GetValue(i));
             rows.Add(row);
         }
         if (single) return rows.Count == 0 ? NotFound() : Ok(rows[0]);
         return Ok(rows);
+    }
+
+    private static object JsonValue(string name, object value)
+    {
+        if (name is "isCompleted" or "isApproved" or "isResolved")
+            return System.Convert.ToBoolean(value);
+        if (name == "scheduledDate" && value is DateTime date)
+            return date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        return value;
     }
 
     protected async Task<int> Execute(
@@ -65,30 +74,4 @@ public abstract class DatabaseController(IDatabaseService db) : ControllerBase
         return await command.ExecuteNonQueryAsync();
     }
 
-    protected async Task<long> Insert(
-        string sql, params (string Name, object? Value)[] parameters)
-    {
-        await using var connection = Db.GetConnection();
-        await connection.OpenAsync();
-        return await Insert(connection, null, sql, parameters);
-    }
-
-    // The generated ID must be read on the same connection and transaction.
-    protected async Task<long> Insert(
-        DbConnection connection, DbTransaction? transaction,
-        string sql, params (string Name, object? Value)[] parameters)
-    {
-        await Execute(connection, transaction, sql, parameters);
-
-        await using var command = connection.CreateCommand();
-        command.Transaction = transaction;
-        command.CommandText = connection switch
-        {
-            Microsoft.Data.Sqlite.SqliteConnection => "SELECT last_insert_rowid()",
-            MySqlConnector.MySqlConnection => "SELECT LAST_INSERT_ID()",
-            _ => throw new NotSupportedException("Unsupported database provider.")
-        };
-
-        return Convert.ToInt64(await command.ExecuteScalarAsync());
-    }
 }
