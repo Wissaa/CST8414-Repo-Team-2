@@ -13,3 +13,8 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Ignore db stuff
+*.db
+*.db-shm
+*.db-wal
