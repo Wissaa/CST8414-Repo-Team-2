@@ -3,9 +3,43 @@ using CST8414.Backend.Data;
 
 namespace CST8414.Backend.Controllers;
 
-public abstract class DatabaseController(DatabaseService db) : ControllerBase
+public abstract class DatabaseController(IDatabaseService db) : ControllerBase
 {
-    protected DatabaseService Db { get; } = db;
+    protected IDatabaseService Db { get; } = db;
+
+    protected static void AddParameters(
+        DbCommand command,
+        params (string Name, object? Value)[] parameters)
+    {
+        foreach (var (name, value) in parameters)
+        {
+            var parameter = command.CreateParameter();
+            parameter.ParameterName = name;
+            parameter.Value = value ?? DBNull.Value;
+            command.Parameters.Add(parameter);
+        }
+    }
+
+    protected static async Task<long> GetLastInsertedId(
+        DbConnection connection,
+        DbTransaction? transaction = null)
+    {
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+
+        command.CommandText = connection switch
+        {
+            Microsoft.Data.Sqlite.SqliteConnection
+                => "SELECT last_insert_rowid()",
+
+            MySqlConnector.MySqlConnection
+                => "SELECT LAST_INSERT_ID()",
+
+            _ => throw new NotSupportedException()
+        };
+
+        return Convert.ToInt64(await command.ExecuteScalarAsync());
+    }
 
     protected async Task<IActionResult> Query(string sql, bool single = false, params (string Name, object? Value)[] parameters)
     {

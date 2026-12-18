@@ -2,7 +2,7 @@ using Microsoft.Data.Sqlite;
 
 namespace CST8414.Backend.Data;
 
-public class SqliteDatabaseService
+public class SqliteDatabaseService : IDatabaseService
 {
     private readonly string _connectionString;
 
@@ -13,8 +13,27 @@ public class SqliteDatabaseService
             ?? "Data Source=housekeeping.db;Foreign Keys=True";
     }
 
+    // Equivalent of implementing an interface in java
+    System.Data.Common.DbConnection
+        IDatabaseService.GetConnection() => GetConnection();
+    
     public SqliteConnection GetConnection()
     {
         return new SqliteConnection(_connectionString);
+    }
+
+    public void Initialize()
+    {
+        using var connection = GetConnection();
+        connection.Open();
+
+        using var command = connection.CreateCommand();
+
+        command.CommandText = File.ReadAllText(
+            Path.Combine(AppContext.BaseDirectory,
+                "Database", "SQLiteSchema.sql")
+        );
+
+        command.ExecuteNonQuery();
     }
 }

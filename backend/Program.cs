@@ -11,6 +11,20 @@ builder.Services.AddOpenApi();
 builder.Services.AddSingleton<DatabaseService>();
 builder.Services.AddSingleton<SqliteDatabaseService>();
 
+builder.Services.AddSingleton<IDatabaseService>(services =>
+{
+    var provider = builder.Configuration["DatabaseProvider"];
+
+    return provider?.ToLowerInvariant() switch
+    {
+        "sqlite" => services
+            .GetRequiredService<SqliteDatabaseService>(),
+
+        _ => services
+            .GetRequiredService<DatabaseService>()
+    };
+});
+
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy =>
@@ -34,6 +48,10 @@ builder.Services.AddCors(options =>
 // });
 
 var app = builder.Build();
+
+app.Services
+    .GetRequiredService<SqliteDatabaseService>()
+    .Initialize();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -71,6 +89,26 @@ app.MapGet("/api/health", async (DatabaseService db) =>
         return Results.Problem(
             "Database connection failed.");
     }
+});
+
+app.MapGet("/api/health/sqlite", async (SqliteDatabaseService db) =>
+{
+    await using var connection = db.GetConnection();
+    await connection.OpenAsync();
+
+    await using var command = connection.CreateCommand();
+
+    command.CommandText =
+        "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'";
+
+    var count = await command.ExecuteScalarAsync();
+
+    return Results.Ok(new
+    {
+        status = "OK",
+        database = "SQLite",
+        tables = count
+    });
 });
 
 app.Run();
