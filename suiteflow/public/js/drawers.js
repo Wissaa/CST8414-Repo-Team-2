@@ -35,13 +35,13 @@ export function detail(page, r, onRefresh) {
   const keys = Object.keys(r).filter(k => !HIDDEN.has(k) && (page !== 'users' || USER_FIELDS.includes(k)));
   if (page === 'users' && !keys.includes('accountStatus')) keys.push('accountStatus');
   const title = page === 'users' ? r.name : page === 'suites' ? `Suite ${r.suite}` : page === 'templates' ? r.name : page === 'audit' ? 'Change record' : `Record ${r.id}`;
-  const related = page === 'suites' ? [...(S.data.cases || []).map(x => ({ ...x, kind: 'Finding' })), ...(S.data.inventory || []).map(x => ({ ...x, kind: 'Replenishment' }))].filter(x => x.suiteId === r.id) : [];
+  const related = page === 'suites' ? [...(S.data.cases || []).map(x => ({ ...x, kind: 'Finding' })), ...(S.data.inventory || []).map(x => ({ ...x, kind: 'Inventory' })), ...(S.data.tasks || []).map(x => ({ ...x, kind: 'Task' }))].filter(x => x.suiteId === r.id) : [];
   const history = page === 'users' || page === 'templates' ? (S.data.audit || []).filter(a => String(a.target).endsWith('/' + r.id)).slice(0, 5) : [];
   const canResend = page === 'users' && isAdmin() && ['Invitation pending', 'Invitation expired'].includes(accountStatus(r));
   const d = open(`<div class="stack"><h2 id="dlg-title">${esc(title)}</h2>
     <dl class="facts">${keys.map(k => fact(k, r[k], r)).join('')}</dl>
     ${page === 'templates' && r.items ? `<div><h3>Checklist items</h3><ol class="itemlist">${String(r.items).split('\n').filter(Boolean).map(i => `<li>${esc(i)}</li>`).join('')}</ol></div>` : ''}
-    ${related.length ? `<div><h3>Linked findings and replenishment</h3><ul class="itemlist">${related.map(x => `<li>${esc(x.kind)}: ${esc(x.category || x.item)}, ${esc(x.status)}</li>`).join('')}</ul></div>` : ''}
+    ${related.length ? `<div><h3>Linked findings, inventory and tasks</h3><ul class="itemlist">${related.map(x => `<li>${esc(x.kind)}: ${esc(x.category || x.item || x.title)}, ${esc(x.status)}</li>`).join('')}</ul></div>` : ''}
     ${history.length ? `<div><h3>Recent changes</h3><ul class="itemlist">${history.map(a => `<li>${esc(display(a.time))}: ${esc(a.action)} by ${esc(a.actor)}${a.detail ? ' (' + esc(a.detail) + ')' : ''}</li>`).join('')}</ul></div>` : ''}
     <div class="actions">${isAdmin() && ['users', 'templates'].includes(page) ? '<button id="edit" class="primary" type="button">Edit</button>' : ''}${canResend ? '<button id="invite" type="button">Resend invitation</button>' : ''}<button id="close" type="button">Close</button></div>
     <p id="invite-result" role="status"></p></div>`);

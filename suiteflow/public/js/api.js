@@ -1,6 +1,41 @@
 // Single adapter between the SuiteFlow console and its ASP.NET Core API.
 import { seed } from './data.js';
 
+const CLOUD_LISTS = new Set(['suites', 'cases', 'inventory', 'tasks']);
+const yes = v => v === true || v === 1 || v === '1';
+const date = v => {
+  if (v == null || v === '' || !Number.isFinite(Number(v)) || Number(v) <= 0) return null;
+  const n = Number(v);
+  const d = new Date(n < 100000000000 ? n * 1000 : n);
+  return Number.isFinite(d.getTime()) ? d.toISOString() : null;
+};
+const textCase = v => typeof v === 'string' ? v.charAt(0).toUpperCase() + v.slice(1).toLowerCase() : v;
+export function mapCloud(name, rows) {
+  if (name === 'suites') return rows.map(r => ({
+    id: r.id, suite: r.name, address: r.address, building: r.address, region: 'Not recorded',
+    owner: r.assignedTo, priority: textCase(r.priority),
+    status: yes(r.isApproved) ? 'Locally approved' : yes(r.isCompleted) ? 'Awaiting inspection' :
+      r.returnNote?.trim() ? 'Returned' : 'In progress',
+    scheduledDate: r.scheduledDate, completed: date(r.completedAt), updated: date(r.updatedAt),
+    returnNote: r.returnNote
+  }));
+  if (name === 'cases') return rows.map(r => ({
+    id: JSON.stringify([r.suiteId, r.id]), suiteId: r.suiteId, category: r.category,
+    severity: textCase(r.severity), description: r.description, created: date(r.createdAt),
+    status: yes(r.isResolved) ? 'Resolved' : 'Open'
+  }));
+  if (name === 'inventory') return rows.map(r => ({
+    id: JSON.stringify([r.suiteId, r.position, r.name]), suiteId: r.suiteId, item: r.name,
+    expected: r.expected, counted: r.counted,
+    status: r.expected == null || r.counted == null ? 'Not recorded' :
+      r.counted < r.expected ? 'Shortage' : r.counted === r.expected ? 'Matched' : 'Surplus'
+  }));
+  if (name === 'tasks') return rows.map(r => ({
+    id: r.id, suiteId: r.suiteId, title: r.title, status: yes(r.isCompleted) ? 'Completed' : 'Pending'
+  }));
+  return rows;
+}
+
 const KEY = 'suiteflow-demo-v1';
 
 export class Api {
@@ -58,9 +93,10 @@ export class Api {
   async list(name) {
     if (!this.user) throw Error('Sign in required');
     if (this.mode === 'live') {
-      const route = ({ audit: 'audit-logs', sync: 'sync/status' })[name] || name;
+      const route = CLOUD_LISTS.has(name) ? 'cloud/' + name : (({ audit: 'audit-logs', sync: 'sync/status' })[name] || name);
       const result = await this.request('/' + route);
-      return Array.isArray(result) ? result : result?.items ?? [];
+      const rows = Array.isArray(result) ? result : result?.items ?? [];
+      return CLOUD_LISTS.has(name) ? mapCloud(name, rows) : rows;
     }
     return structuredClone(this.data[name] || []);
   }
@@ -68,6 +104,7 @@ export class Api {
   async save(name, row) {
     if (this.user?.role !== 'Administrator') throw Error('Administrator required');
     if (this.mode === 'live') {
+      if (CLOUD_LISTS.has(name)) throw Error('Cloud records are read-only in this dashboard');
       const id = row.id;
       return this.request('/' + name + (id ? '/' + encodeURIComponent(id) : ''), id ? 'PUT' : 'POST', row);
     }

@@ -1,6 +1,6 @@
 // Page names, columns, filters and role descriptions in one place.
 export const NAMES = {
-  Overview: 'Overview', suites: 'Suites and inspections', cases: 'Cases and findings', inventory: 'Replenishment',
+  Overview: 'Overview', suites: 'Suites and inspections', cases: 'Cases and findings', inventory: 'Inventory',
   users: 'Staff accounts', templates: 'Checklist templates', audit: 'Audit history', sync: 'Sync exceptions'
 };
 
@@ -13,7 +13,12 @@ export const COLUMNS = {
   audit: ['time', 'actor', 'action', 'target', 'detail'],
   sync: ['suiteId', 'status', 'message']
 };
-export const NUMERIC = new Set(['requested', 'delivered', 'version', 'grade']);
+export const columnsFor = (name, mode) => mode === 'live' && ({
+  suites: ['suite', 'address', 'owner', 'status', 'priority', 'scheduledDate'],
+  cases: ['suiteId', 'category', 'severity', 'status', 'created'],
+  inventory: ['item', 'suiteId', 'expected', 'counted', 'status']
+})[name] || COLUMNS[name];
+export const NUMERIC = new Set(['requested', 'delivered', 'expected', 'counted', 'version', 'grade']);
 export const TAGGED = new Set(['status', 'accountStatus', 'priority', 'severity']);
 
 export const PAGE_FILTERS = {

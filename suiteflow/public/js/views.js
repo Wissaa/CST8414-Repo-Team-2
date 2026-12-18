@@ -1,6 +1,6 @@
 // Page content: overviews, filter bar, results table. Pure HTML builders reading from model.js.
 import { S, filtered, sorted, optionsFor, activeChips, attention, navCounts, suiteById, targetName, isOverdue, statusOf } from './model.js';
-import { NAMES, COLUMNS, NUMERIC, TAGGED, PAGE_FILTERS, FILTER_LABELS, PAGE_SIZE } from './config.js';
+import { NAMES, columnsFor, NUMERIC, TAGGED, PAGE_FILTERS, FILTER_LABELS, PAGE_SIZE } from './config.js';
 import { esc, label, display, pct, unique } from './format.js';
 import { accountStatus } from './auth-ui.js';
 import { tag, plate, bars, stacked, kpi } from './ui.js';
@@ -17,7 +17,7 @@ export function filterBar(page) {
     if (key === 'q') return `<label class="search">Search<input id="f-q" type="search" value="${esc(S.f.q || '')}" placeholder="Name, suite, status, any text" autocomplete="off"></label>`;
     if (key === 'from' || key === 'to') return `<label class="date">${FILTER_LABELS[key]}<input id="f-${key}" type="date" value="${esc(S.f[key] || '')}"></label>`;
     const opts = optionsFor(key, page);
-    return `<label>${FILTER_LABELS[key]}<select id="f-${key}"><option value="">All</option>${opts.map(o => `<option value="${esc(o)}" ${S.f[key] === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
+    return `<label>${S.api.mode === 'live' && key === 'building' ? 'Address' : FILTER_LABELS[key]}<select id="f-${key}"><option value="">All</option>${opts.map(o => `<option value="${esc(o)}" ${S.f[key] === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
   };
   return `<form class="filters" id="filters" role="search" aria-label="Filter ${esc(NAMES[page])}">${keys.map(field).join('')}${keys.length > 1 ? `<button type="button" class="filter-toggle" id="filter-toggle" aria-expanded="false" aria-controls="filters">More filters</button>` : ''}</form>`;
 }
@@ -46,7 +46,7 @@ export function results(k) {
   const pages = Math.max(1, Math.ceil(all.length / PAGE_SIZE));
   if (S.pageNo > pages) S.pageNo = pages;
   const rows = all.slice((S.pageNo - 1) * PAGE_SIZE, S.pageNo * PAGE_SIZE);
-  const cols = COLUMNS[k];
+  const cols = columnsFor(k, S.api.mode);
   const admin = isAdmin() && ['users', 'templates'].includes(k);
   const first = cols[0];
   const head = cols.map(c => {
@@ -80,31 +80,38 @@ export function adminOverview() {
   const matrix = `<section class="panel" aria-labelledby="m-h"><header><h2 id="m-h">Staff by role and region</h2><button type="button" data-nav="users">Manage accounts</button></header><div class="tablewrap"><table><caption class="sr-only">Number of staff accounts by role and region</caption><thead><tr><th scope="col">Role</th>${regions.map(r => `<th scope="col" class="right">${esc(r === 'All' ? 'All regions' : r)}</th>`).join('')}<th scope="col" class="right">Total</th></tr></thead><tbody>${roles.map(role => `<tr><th scope="row">${esc(role)}</th>${regions.map(r => `<td class="right">${users.filter(u => u.role === role && u.region === r).length || '\u2014'}</td>`).join('')}<td class="right"><strong>${users.filter(u => u.role === role).length}</strong></td></tr>`).join('')}</tbody></table></div></section>`;
   const audit = (d.audit || []).slice(0, 8);
   const auditPanel = `<section class="panel" aria-labelledby="a-h"><header><h2 id="a-h">Recent changes</h2><button type="button" data-nav="audit">Open audit history</button></header>${audit.length ? `<div class="tablewrap"><table><caption class="sr-only">Eight most recent account and template changes</caption><thead><tr><th scope="col">Time</th><th scope="col">Changed by</th><th scope="col">Action</th><th scope="col">Record</th></tr></thead><tbody>${audit.map(r => `<tr><td>${esc(display(r.time))}</td><td>${esc(r.actor)}</td><td>${esc(r.action)}</td><td>${esc(targetName(r.target))}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No account or template changes recorded yet.</div>'}</section>`;
-  return `${kpis}${queuePanel}<div class="grid2">${auditPanel}${matrix}</div>`;
+  const cloudCounts = S.api.mode === 'live' ? '<div class="kpis">' + [
+    ['Suites', 'suites'], ['Findings', 'cases'], ['Inventory rows', 'inventory'], ['Tasks', 'tasks']
+  ].map(([label, key]) => kpi({ label, value: d[key]?.length ?? 'N/A', nav: key === 'tasks' ? undefined : key, sub: 'Azure MySQL' })).join('') + '</div>' : '';
+  return `${cloudCounts}${kpis}${queuePanel}<div class="grid2">${auditPanel}${matrix}</div>`;
 }
 
 /* ---------- Leadership overview ---------- */
+const shortage = x => {
+  const expected = x.expected ?? x.requested, counted = x.counted ?? x.delivered;
+  return expected == null || counted == null ? 0 : Math.max(0, expected - counted);
+};
 export function leadershipKpis() {
   const s = filtered('suites'), c = filtered('cases'), inv = filtered('inventory'), sy = filtered('sync');
   const openCases = c.filter(x => !['Resolved', 'Closed'].includes(x.status));
   const approved = s.filter(x => x.status === 'Locally approved').length;
   const awaiting = s.filter(x => x.status === 'Awaiting inspection').length;
   const overdue = s.filter(isOverdue);
-  const units = inv.reduce((a, x) => a + Math.max(0, x.requested - x.delivered), 0);
-  const itemsShort = new Set(inv.filter(x => x.requested > x.delivered).map(x => x.item)).size;
+  const units = inv.reduce((a, x) => a + shortage(x), 0);
+  const itemsShort = new Set(inv.filter(x => shortage(x) > 0).map(x => x.item)).size;
   const failed = sy.filter(x => x.status === 'Failed').length;
   return { s, c, inv, sy, openCases, approved, awaiting, overdue, units, itemsShort, failed, blocking: openCases.filter(x => x.blocking).length, urgentOverdue: overdue.filter(x => x.priority === 'Urgent').length };
 }
 
 export function leadershipOverview() {
-  const k = leadershipKpis();
+  const k = leadershipKpis(), cloud = S.api.mode === "live";
   const kpis = `<div class="kpis">
     ${kpi({ label: 'Locally approved', value: k.approved, of: k.s.length, sub: `${pct(k.approved, k.s.length)} of suite jobs`, nav: 'suites', status: 'Locally approved' })}
     ${kpi({ label: 'Awaiting inspection', value: k.awaiting, of: k.s.length, sub: `${pct(k.awaiting, k.s.length)} of suite jobs`, nav: 'suites', status: 'Awaiting inspection' })}
-    ${kpi({ label: 'Overdue suite jobs', value: k.overdue.length, of: k.s.length, sub: `${k.urgentOverdue} urgent`, nav: 'suites', extra: 'data-overdue="1"', attention: k.overdue.length > 0 })}
-    ${kpi({ label: 'Open findings', value: k.openCases.length, of: k.c.length, sub: `${k.blocking} block suite release`, nav: 'cases', status: 'Open', attention: k.blocking > 0 })}
-    ${kpi({ label: 'Units to deliver', value: k.units, sub: `Across ${k.itemsShort} ${k.itemsShort === 1 ? 'item' : 'items'}`, nav: 'inventory' })}
-    ${kpi({ label: 'Failed syncs', value: k.failed, sub: `${k.sy.filter(x => x.status === 'Pending').length} pending`, nav: 'sync', status: k.failed ? 'Failed' : '', attention: k.failed > 0 })}
+    ${kpi({ label: 'Overdue suite jobs', value: cloud ? 'N/A' : k.overdue.length, of: cloud ? undefined : k.s.length, sub: cloud ? 'No due date recorded' : `${k.urgentOverdue} urgent`, nav: cloud ? undefined : 'suites', extra: 'data-overdue="1"', attention: !cloud && k.overdue.length > 0 })}
+    ${kpi({ label: 'Open findings', value: k.openCases.length, of: k.c.length, sub: cloud ? 'Blocking flag unavailable' : `${k.blocking} block suite release`, nav: 'cases', status: 'Open', attention: k.blocking > 0 })}
+    ${kpi({ label: cloud ? 'Inventory shortage' : 'Units to deliver', value: k.units, sub: `Across ${k.itemsShort} ${k.itemsShort === 1 ? 'item' : 'items'}${cloud && k.inv.some(x => x.expected == null || x.counted == null) ? ' (incomplete counts)' : ''}`, nav: 'inventory' })}
+    ${kpi({ label: cloud ? 'Local failed syncs' : 'Failed syncs', value: k.failed, sub: `${k.sy.filter(x => x.status === 'Pending').length} pending`, nav: 'sync', status: k.failed ? 'Failed' : '', attention: k.failed > 0 })}
   </div>`;
   const stages = counts(k.s, 'status');
   const stagePanel = `<section class="panel" aria-labelledby="w-h"><header><h2 id="w-h">Suite jobs by stage</h2><p class="num">${k.s.length} jobs</p></header>${k.s.length ? stacked(stages, k.s.length, 'suites') : '<div class="empty">No suite jobs match the filters.</div>'}</section>`;
@@ -112,12 +119,12 @@ export function leadershipOverview() {
   const groups = {};
   for (const x of k.s) { const key = `${x.region}|${x.building}`; (groups[key] ||= { region: x.region, building: x.building, jobs: 0, overdue: 0, urgent: 0, open: 0 }); const g = groups[key]; g.jobs++; if (isOverdue(x)) g.overdue++; if (x.priority === 'Urgent') g.urgent++; if (x.status !== 'Locally approved') g.open++; }
   const gr = Object.values(groups).sort((a, b) => b.overdue - a.overdue || b.open - a.open);
-  const regionPanel = `<section class="panel" aria-labelledby="r-h"><header><h2 id="r-h">Work by region and building</h2><p>Sorted by overdue jobs</p></header>${gr.length ? `<div class="tablewrap"><table><caption class="sr-only">Suite jobs, overdue jobs, urgent jobs and unapproved jobs by region and building</caption><thead><tr><th scope="col">Region</th><th scope="col">Building</th><th scope="col" class="right">Jobs</th><th scope="col" class="right">Not yet approved</th><th scope="col" class="right">Overdue</th><th scope="col" class="right">Urgent</th></tr></thead><tbody>${gr.map(g => `<tr><td>${esc(g.region)}</td><td>${esc(g.building)}</td><td class="right">${g.jobs}</td><td class="right">${g.open}</td><td class="right ${g.overdue ? 'danger' : ''}"><strong>${g.overdue}</strong></td><td class="right">${g.urgent}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No suite jobs match the filters.</div>'}</section>`;
-  const cats = unique(k.c.map(x => x.category)), sevs = ['Critical', 'Medium', 'Low'];
-  const findPanel = `<section class="panel" aria-labelledby="f-h"><header><h2 id="f-h">Open findings by category and severity</h2><button type="button" data-nav="cases" data-status="Open">View open findings</button></header>${k.openCases.length ? `<div class="tablewrap"><table><caption class="sr-only">Open findings by category and severity</caption><thead><tr><th scope="col">Category</th>${sevs.map(v => `<th scope="col" class="right">${v}</th>`).join('')}<th scope="col" class="right">Block release</th><th scope="col" class="right">Total</th></tr></thead><tbody>${cats.map(cat => { const rows = k.openCases.filter(x => x.category === cat); return rows.length ? `<tr><th scope="row">${esc(cat)}</th>${sevs.map(v => `<td class="right">${rows.filter(x => x.severity === v).length || '\u2014'}</td>`).join('')}<td class="right">${rows.filter(x => x.blocking).length || '\u2014'}</td><td class="right"><strong>${rows.length}</strong></td></tr>` : ''; }).join('')}</tbody></table></div>` : '<div class="empty">No open findings match the filters.</div>'}</section>`;
-  const invItems = Object.entries(k.inv.reduce((a, x) => (a[x.item] = (a[x.item] || 0) + Math.max(0, x.requested - x.delivered), a), {})).sort((a, b) => b[1] - a[1]);
+  const regionPanel = `<section class="panel" aria-labelledby="r-h"><header><h2 id="r-h">${cloud ? 'Work by address' : 'Work by region and building'}</h2><p>${cloud ? 'Cloud schema does not store region or due date' : 'Sorted by overdue jobs'}</p></header>${gr.length ? `<div class="tablewrap"><table><caption class="sr-only">Suite jobs, overdue jobs, urgent jobs and unapproved jobs by region and building</caption><thead><tr><th scope="col">Region</th><th scope="col">${cloud ? "Address" : "Building"}</th><th scope="col" class="right">Jobs</th><th scope="col" class="right">Not yet approved</th><th scope="col" class="right">Overdue</th><th scope="col" class="right">Urgent</th></tr></thead><tbody>${gr.map(g => `<tr><td>${esc(g.region)}</td><td>${esc(g.building)}</td><td class="right">${g.jobs}</td><td class="right">${g.open}</td><td class="right ${g.overdue ? 'danger' : ''}"><strong>${cloud ? "—" : g.overdue}</strong></td><td class="right">${g.urgent}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No suite jobs match the filters.</div>'}</section>`;
+  const cats = unique(k.openCases.map(x => x.category)), sevs = cloud ? unique(k.openCases.map(x => x.severity)) : ['Critical', 'Medium', 'Low'];
+  const findPanel = `<section class="panel" aria-labelledby="f-h"><header><h2 id="f-h">Open findings by category and severity</h2><button type="button" data-nav="cases" data-status="Open">View open findings</button></header>${k.openCases.length ? `<div class="tablewrap"><table><caption class="sr-only">Open findings by category and severity</caption><thead><tr><th scope="col">Category</th>${sevs.map(v => `<th scope="col" class="right">${esc(v)}</th>`).join('')}<th scope="col" class="right">Block release</th><th scope="col" class="right">Total</th></tr></thead><tbody>${cats.map(cat => { const rows = k.openCases.filter(x => x.category === cat); return rows.length ? `<tr><th scope="row">${esc(cat)}</th>${sevs.map(v => `<td class="right">${rows.filter(x => x.severity === v).length || '\u2014'}</td>`).join('')}<td class="right">${cloud ? '—' : rows.filter(x => x.blocking).length || '\u2014'}</td><td class="right"><strong>${rows.length}</strong></td></tr>` : ''; }).join('')}</tbody></table></div>` : '<div class="empty">No open findings match the filters.</div>'}</section>`;
+  const invItems = Object.entries(k.inv.reduce((a, x) => (a[x.item] = (a[x.item] || 0) + shortage(x), a), {})).sort((a, b) => b[1] - a[1]);
   const owners = counts(k.s, 'owner');
-  return `${kpis}<div class="grid2">${stagePanel}${regionPanel}</div>${trendChart(k.c, S.trendDays)}<div class="grid2">${findPanel}<section class="panel" aria-labelledby="i-h"><header><h2 id="i-h">Units still to deliver</h2><button type="button" data-nav="inventory">View replenishment</button></header>${bars(invItems)}</section></div>
+  return `${kpis}<div class="grid2">${stagePanel}${regionPanel}</div>${trendChart(k.c, S.trendDays)}<div class="grid2">${findPanel}<section class="panel" aria-labelledby="i-h"><header><h2 id="i-h">${cloud ? 'Inventory shortage' : 'Units still to deliver'}</h2><button type="button" data-nav="inventory">View inventory</button></header>${bars(invItems)}</section></div>
   <section class="panel" aria-labelledby="o-h"><header><h2 id="o-h">Suite jobs by assignee</h2><p class="muted">Each job counts once</p></header>${bars(owners)}</section>`;
 }
 
@@ -125,7 +132,7 @@ export const definitionsHtml = () => `<div class="stack"><h2 id="dlg-title">Defi
   <p><strong>Locally approved</strong> is a status recorded in this system. It is not enterprise-confirmed readiness.</p>
   <p><strong>Overdue</strong> means the due date has passed and the job is not locally approved.</p>
   <p><strong>Open findings</strong> are findings that are not Resolved or Closed. <strong>Block suite release</strong> counts open findings flagged as blocking.</p>
-  <p><strong>Units to deliver</strong> is requested minus delivered, never below zero, per replenishment record.</p>
+  <p>${S.api.mode === 'live' ? '<strong>Inventory shortage</strong> is expected minus counted, never below zero, where both values are recorded. Scheduled date is not treated as a due date; region and blocking flags are unavailable.' : '<strong>Units to deliver</strong> is requested minus delivered, never below zero, per replenishment record.'}</p>
   <p><strong>Findings per day</strong> counts retained records by UTC creation date. It is not a complete historical audit.</p>
   <p class="notice warn">Archived inspections, verified grades across compatible versions, reinspection rates and on-time completion need validated backend records. Missing values are not zero.</p>
   <p class="muted">Data freshness: ${esc(S.fetchedAt?.toLocaleString() || 'Unavailable')} (when this browser last fetched records, not the enterprise sync time).</p>

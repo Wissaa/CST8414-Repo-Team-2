@@ -1,5 +1,5 @@
 // Application state and record selectors. Views read from here; they never fetch.
-import { COLUMNS, ACCOUNT_STATUSES, PAGE_FILTERS } from './config.js';
+import { columnsFor, ACCOUNT_STATUSES, PAGE_FILTERS } from './config.js';
 import { unique, compare } from './format.js';
 import { accountStatus } from './auth-ui.js';
 
@@ -39,7 +39,7 @@ export function filtered(k) {
 }
 
 export function sorted(k, rows) {
-  if (!S.sort || !COLUMNS[k]?.includes(S.sort.key)) return rows;
+  if (!S.sort || !columnsFor(k, S.api?.mode)?.includes(S.sort.key)) return rows;
   const { key, dir } = S.sort;
   const get = r => key === 'accountStatus' ? accountStatus(r) : r[key];
   return [...rows].sort((a, b) => (dir === 'ascending' ? 1 : -1) * compare(get(a), get(b)));
