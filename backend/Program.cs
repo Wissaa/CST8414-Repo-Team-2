@@ -18,7 +18,10 @@ builder.Services.AddSingleton<IDatabaseService>(sp =>
         "MySQL" => sp.GetRequiredService<DatabaseService>(),
         _ => throw new InvalidOperationException(
             "Unknown DatabaseProvider")
-    });
+    }
+);
+
+builder.Services.AddSingleton<DatabaseSyncService>();
 
 builder.Services.AddCors(options =>
 {
@@ -47,6 +50,33 @@ var app = builder.Build();
 app.Services
     .GetRequiredService<SqliteDatabaseService>()
     .Initialize();
+
+var syncMode = builder.Configuration["SyncMode"];
+
+if (syncMode is not null)
+{
+    if (syncMode != "check" && syncMode != "apply")
+        throw new InvalidOperationException("Invalid sync mode.");
+
+    var sync = app.Services
+        .GetRequiredService<DatabaseSyncService>();
+
+    var result = await sync.RunAsync(
+        apply: syncMode == "apply");
+
+    Console.WriteLine(
+        System.Text.Json.JsonSerializer.Serialize(
+            result,
+            new System.Text.Json.JsonSerializerOptions
+            {
+                WriteIndented = true
+            }));
+
+    Environment.ExitCode =
+        result.Conflicts.Count > 0 ? 2 : 0;
+
+    return;
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
