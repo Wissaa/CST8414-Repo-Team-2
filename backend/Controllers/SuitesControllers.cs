@@ -5,7 +5,7 @@ namespace CST8414.Backend.Controllers;
 
 [ApiController]
 [Route("api/suites")]
-public class SuitesController(DatabaseService db)
+public class SuitesController(IDatabaseService db)
     : DatabaseController(db)
 {
     public record SuiteRequest(

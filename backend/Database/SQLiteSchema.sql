@@ -626,3 +626,97 @@ dkey	TEXT	NOT NULL,
 english	text	NOT NULL,
 french	text	NOT NULL
 );
+
+
+CREATE TABLE IF NOT EXISTS AppUsers (
+    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+    FullName TEXT NOT NULL,
+    Email TEXT NOT NULL COLLATE NOCASE UNIQUE,
+    PasswordHash TEXT NOT NULL,
+    Role TEXT NOT NULL CHECK (
+        Role IN (
+            'Housekeeper',
+            'Guest Service Manager',
+            'Guest Experience Manager',
+            'Operations Manager',
+            'Leadership',
+            'Administrator'
+        )
+    ),
+    IsActive INTEGER NOT NULL DEFAULT 1,
+    Region TEXT NOT NULL DEFAULT 'All',
+    AccountStatus TEXT NOT NULL DEFAULT 'Active',
+    CreatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+
+-- SuiteFlow Administrator / Leadership console read models.
+-- These tables deliberately use the console's display model; the operational
+-- normalized tables above remain available to the field application APIs.
+CREATE TABLE IF NOT EXISTS ConsoleSuites (
+    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+    Suite TEXT NOT NULL,
+    Region TEXT NOT NULL DEFAULT '',
+    City TEXT NOT NULL DEFAULT '',
+    Building TEXT NOT NULL DEFAULT '',
+    Owner TEXT NOT NULL DEFAULT '',
+    Team TEXT NOT NULL DEFAULT '',
+    Type TEXT NOT NULL DEFAULT '',
+    Status TEXT NOT NULL DEFAULT 'In progress',
+    Priority TEXT NOT NULL DEFAULT 'Normal',
+    Due TEXT NULL,
+    Completed TEXT NULL,
+    Grade INTEGER NULL,
+    Version TEXT NOT NULL DEFAULT 'v1',
+    Reinspection INTEGER NOT NULL DEFAULT 0,
+    Archived INTEGER NOT NULL DEFAULT 0,
+    ConfirmedReady INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS ConsoleCases (
+    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+    SuiteId INTEGER NOT NULL,
+    Category TEXT NOT NULL,
+    Severity TEXT NOT NULL DEFAULT 'Medium',
+    Owner TEXT NOT NULL DEFAULT '',
+    Status TEXT NOT NULL DEFAULT 'Open',
+    Created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    Description TEXT NOT NULL DEFAULT '',
+    Blocking INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS ConsoleInventory (
+    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+    SuiteId INTEGER NOT NULL,
+    Item TEXT NOT NULL,
+    Requested INTEGER NOT NULL DEFAULT 0,
+    Delivered INTEGER NOT NULL DEFAULT 0,
+    Owner TEXT NOT NULL DEFAULT '',
+    Status TEXT NOT NULL DEFAULT 'Pending'
+);
+
+CREATE TABLE IF NOT EXISTS ConsoleTemplates (
+    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+    Name TEXT NOT NULL,
+    Version INTEGER NOT NULL DEFAULT 1,
+    Status TEXT NOT NULL DEFAULT 'Draft',
+    Items TEXT NOT NULL DEFAULT '',
+    CreatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UpdatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS ConsoleAudit (
+    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+    Time TEXT NOT NULL,
+    Actor TEXT NOT NULL,
+    Action TEXT NOT NULL,
+    Target TEXT NOT NULL,
+    Detail TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS ConsoleSync (
+    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+    SuiteId INTEGER NOT NULL,
+    Status TEXT NOT NULL,
+    Message TEXT NOT NULL DEFAULT ''
+);

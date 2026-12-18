@@ -11,8 +11,8 @@ export async function invitationAction(api, user, result, button) {
   }
   button.disabled = true;
   try {
-    await api.request('/auth/invite', 'POST', { userId: user.id });
-    result.textContent = 'Invitation request accepted by the backend.';
+    const response = await api.request('/auth/invite', 'POST', { userId: user.id });
+    result.textContent = response?.message || 'Invitation request accepted by the backend.';
   } catch (error) {
     result.textContent = error.message;
   } finally {

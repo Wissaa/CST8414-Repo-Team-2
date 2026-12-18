@@ -21,8 +21,8 @@ function login() {
     ${lockup('Operations')}
     <div><h1 id="auth-title" tabindex="-1">Sign in</h1><p class="muted">For administrators and leadership. Field staff use the field application.</p></div>
     <form id="login" novalidate>
-      <label>Connection<select name="mode"><option value="demo">Demonstration with synthetic data</option><option value="live">Backend API (proposed contract)</option></select></label>
-      <label>API base URL<input name="base" type="url" placeholder="https://api.example.com" disabled></label>
+      <label>Connection<select name="mode"><option value="live">Backend API</option><option value="demo">Demonstration with synthetic data</option></select></label>
+      <label>API base URL<input name="base" type="url" value="http://localhost:5209" placeholder="http://localhost:5209"></label>
       <label>Email<input name="email" type="email" required autocomplete="username" value="admin@demo.com"></label>
       <label>Password<input name="password" type="password" required autocomplete="current-password" value="1234"></label>
       <button class="primary">Sign in</button>
@@ -31,6 +31,8 @@ function login() {
     </form>
   </main></div>`;
   const f = $('#login');
+  f.base.disabled = f.mode.value === 'demo';
+  f.base.required = !f.base.disabled;
   $('#auth-title').focus();
   $('#forgot').onclick = () => credentialScreen(app, 'forgot', login, { mode: f.mode.value, base: f.base.value, email: f.email.value });
   f.mode.onchange = () => {

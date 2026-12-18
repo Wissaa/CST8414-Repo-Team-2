@@ -5,7 +5,7 @@ namespace CST8414.Backend.Controllers;
 
 [ApiController]
 [Route("api/cases")]
-public class CasesController(DatabaseService db) : DatabaseController(db)
+public class CasesController(IDatabaseService db) : DatabaseController(db)
 {
     public record CaseRequest(
         int OwnerId,

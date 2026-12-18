@@ -5,7 +5,7 @@ namespace CST8414.Backend.Controllers;
 
 [ApiController]
 [Route("api/inventory")]
-public class InventoryController(DatabaseService db) : DatabaseController(db)
+public class InventoryController(IDatabaseService db) : DatabaseController(db)
 {
     public record InventoryRequest(
         int OwnerId,

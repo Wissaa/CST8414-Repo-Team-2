@@ -5,7 +5,7 @@ namespace CST8414.Backend.Controllers;
 
 [ApiController]
 [Route("api/amenities")]
-public class AmenitiesController(DatabaseService db) : DatabaseController(db)
+public class AmenitiesController(IDatabaseService db) : DatabaseController(db)
 {
     public record AmenityRequest(
         int OwnerId,

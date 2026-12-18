@@ -1,160 +1,72 @@
-# Backend
+# CST8414 Backend
 
-This is the C# ASP.NET Core REST API backend for the CST8414 Team 2 project. It provides access to the housekeeping database and serves as the data layer for the frontend application.
+ASP.NET Core 10 Web API with SQLite local-development support, JWT authentication for the SuiteFlow Administrator/Leadership console, and the existing normalized housekeeping endpoints.
 
-## Technologies
+## Run from repository root
 
-- C# / .NET 10
-- ASP.NET Core Web API
-- MySQL
-- MySqlConnector
-- OpenAPI
-
-## Prerequisites
-
-- .NET 10 SDK
-- Access to the project's MySQL database
-
-## Database Configuration
-
-The backend requires a connection string named `HousekeepingDB`.
-
-Configure the connection string using .NET User Secrets:
-
-```bash
-dotnet user-secrets set "ConnectionStrings:HousekeepingDB" "Server=HOST;Port=3306;Database=DATABASE;User ID=USERNAME;Password=PASSWORD;"
+```powershell
+dotnet run --project .\backend\CST8414.Backend.csproj
 ```
 
-Replace the placeholders with the appropriate database credentials.
+Local HTTP address: `http://localhost:5209`.
 
-Do not commit database credentials to the repository.
+The backend applies `Database/SQLiteSchema.sql` at startup. Unless `ConnectionStrings:LocalDB` is configured, the SQLite file is `backend/housekeeping.db`.
 
-## Building and Running
+## SuiteFlow console
 
-Run the following commands from the backend directory.
+Start the frontend separately:
 
-Restore dependencies:
-
-```bash
-dotnet restore
+```powershell
+cd .\suiteflow
+node server.mjs
 ```
 
-Build the project:
+Open `http://localhost:5173`. The login form defaults to the live backend.
 
-```bash
-dotnet build
-```
+Development-only accounts are created only when `AppUsers` is empty and the ASP.NET environment is `Development`:
 
-Run the backend:
+| Role | Email | Password |
+|---|---|---|
+| Administrator | admin@demo.com | 1234 |
+| Leadership | leader@demo.com | 1234 |
 
-```bash
-dotnet run
-```
+These credentials and the development JWT signing key must be replaced before deployment. The default JWT key is stored in `appsettings.Development.json` for local use only.
 
-By default, the backend is available at:
+The console API is under `/api/v1` and uses JWT Bearer authentication. CORS allows `http://localhost:5173`. Console endpoints enforce Administrator/Leadership access; Administrator-only endpoints protect user management, templates, and audit history.
 
-- HTTP: `http://localhost:5209`
-- HTTPS: `https://localhost:7029` (using the HTTPS launch profile)
+### Console endpoints
 
-## API Endpoints
+| Method | Endpoint | Access |
+|---|---|---|
+| POST | `/api/v1/auth/login` | Public |
+| POST | `/api/v1/auth/change-password` | Authenticated |
+| POST | `/api/v1/auth/invite` | Administrator |
+| GET | `/api/v1/suites` | Administrator, Leadership |
+| GET | `/api/v1/cases` | Administrator, Leadership |
+| GET | `/api/v1/inventory` | Administrator, Leadership |
+| GET / POST / PUT | `/api/v1/users` | Administrator |
+| GET / POST / PUT | `/api/v1/templates` | Administrator |
+| GET | `/api/v1/audit-logs` | Administrator |
+| GET | `/api/v1/sync/status` | Administrator, Leadership |
+| GET | `/api/v1/health` | Public |
 
-All business endpoints currently support GET requests and return JSON responses.
+The console's display-oriented data is stored in `ConsoleSuites`, `ConsoleCases`, `ConsoleInventory`, `ConsoleTemplates`, `ConsoleAudit`, and `ConsoleSync`. These are separate console read-model tables. The original normalized housekeeping schema and `/api/...` controllers remain in place.
 
-| Endpoint | Description |
-|---|---|
-| `/` | Backend availability check |
-| `/api/health` | Database connectivity check |
-| `/api/properties` | Retrieve all properties |
-| `/api/properties/{id}` | Retrieve a specific property |
-| `/api/properties/{id}/suites` | Retrieve suites belonging to a property |
-| `/api/suites` | Retrieve all suites |
-| `/api/assignments` | Retrieve housekeeping assignments |
-| `/api/assignments/{id}` | Retrieve a specific assignment |
-| `/api/cases` | Retrieve service cases |
-| `/api/cases/{id}` | Retrieve a specific service case |
-| `/api/inventory` | Retrieve inventory products |
-| `/api/inventory/{id}` | Retrieve a specific inventory product |
-| `/api/amenities` | Retrieve all amenities |
-| `/api/amenities/{id}` | Retrieve a specific amenity |
-| `/api/lookups` | Retrieve lookup values |
-| `/api/lookups/{id}` | Retrieve a specific lookup value |
+The supplied SQLite database contains no operational records in its business tables. Consequently, a live dashboard initially displays empty suite/case/inventory/template/audit/sync lists until records are inserted or imported. User invitations are recorded as pending, but SMTP/email delivery is not configured. Password recovery email is not configured.
 
-## Filtering
+## Existing operational endpoints
 
-Some endpoints support optional query parameters.
+The original `/api/properties`, `/api/suites`, `/api/assignments`, `/api/cases`, `/api/inventory`, `/api/amenities`, and `/api/lookups` controllers are retained. Their SQL was originally designed for the MySQL schema; validate provider compatibility before using their write operations against SQLite.
 
-| Endpoint | Supported parameters |
-|---|---|
-| `/api/assignments` | `housekeeperId`, `suiteId` |
-| `/api/cases` | `propertyId`, `suiteId`, `caseStatusId` |
-| `/api/inventory` | `propertyId`, `suiteId` |
-| `/api/lookups` | `type` |
+## Health checks
 
-Example requests:
+- `GET /` - backend availability
+- `GET /api/health/sqlite` - SQLite table count
+- `GET /api/v1/health` - SuiteFlow API status
 
-```http
-GET /api/assignments?housekeeperId=1
-GET /api/cases?propertyId=2
-GET /api/inventory?suiteId=3
-GET /api/properties/1/suites
-```
+## Security notes
 
-Multiple filters can be combined using `&`.
-
-## Frontend Integration
-
-The frontend can communicate with the backend using standard HTTP requests.
-
-Example using JavaScript:
-
-```javascript
-const API_URL = "http://localhost:5209";
-
-async function getProperties() {
-    const response = await fetch(`${API_URL}/api/properties`);
-
-    if (!response.ok) {
-        throw new Error("Failed to retrieve properties");
-    }
-
-    return await response.json();
-}
-```
-
-CORS is enabled for cross-origin frontend development.
-
-Collection endpoints return JSON arrays, while individual record endpoints return JSON objects. If an individual record does not exist, the API returns HTTP 404.
-
-## API Documentation
-
-OpenAPI documentation is available when running in development mode:
-
-`http://localhost:5209/openapi/v1.json`
-
-## Project Structure
-
-```text
-Backend/
-├── Controllers/
-├── Data/
-│   └── DatabaseService.cs
-├── Properties/
-├── Program.cs
-├── appsettings.json
-└── CST8414.Backend.csproj
-```
-
-- **Controllers:** Define API endpoints and database queries.
-- **Data:** Handles database connectivity.
-- **Program.cs:** Configures the application and HTTP middleware.
-- **appsettings.json:** Contains application configuration.
-
-## Current Limitations
-
-- Business endpoints are currently read-only.
-- Authentication and authorization are not yet implemented.
-- Database access requires valid connection credentials.
-
-## Author
-
-Backend developed using ASP.NET Core by Michael Abourjeili (041114833).
+- Passwords are stored as PBKDF2-SHA256 hashes with per-password random salts.
+- JWT access tokens expire after four hours and are kept in frontend memory only.
+- Do not deploy the development credentials or JWT key.
+- Existing legacy `/api/...` operational controllers have not been retrofitted with JWT authorization in this integration.

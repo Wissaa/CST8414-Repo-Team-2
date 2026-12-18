@@ -5,7 +5,7 @@ namespace CST8414.Backend.Controllers;
 
 [ApiController]
 [Route("api/assignments")]
-public class AssignmentsController(DatabaseService db) : DatabaseController(db)
+public class AssignmentsController(IDatabaseService db) : DatabaseController(db)
 {
 
     public record AssignmentRequest(
@@ -129,7 +129,7 @@ public class AssignmentsController(DatabaseService db) : DatabaseController(db)
                               DELETE FROM ActivityHouseKeeping
                               WHERE activityid = @id
                               """;
-        command.Parameters.AddWithValue("@id", id);
+        AddParameters(command, ("@id", id));
 
         if (await command.ExecuteNonQueryAsync() == 0)
             return NotFound();

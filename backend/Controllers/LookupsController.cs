@@ -5,7 +5,7 @@ namespace CST8414.Backend.Controllers;
 
 [ApiController]
 [Route("api/lookups")]
-public class LookupsController(DatabaseService db) : DatabaseController(db)
+public class LookupsController(IDatabaseService db) : DatabaseController(db)
 {
     public record LookupRequest(
         string Type,

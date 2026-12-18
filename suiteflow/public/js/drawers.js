@@ -66,7 +66,7 @@ export function edit(page, r, onSaved) {
     <label>Role<select name="role">${roleOpts}</select></label>
     <label>Region access<span class="hint">Choose All regions only for staff who work across every region.</span><select name="region" required><option value="" disabled ${!r.region ? 'selected' : ''}>Select a region</option>${regions.map(x => `<option value="${esc(x)}" ${x === r.region ? 'selected' : ''}>${esc(x === 'All' ? 'All regions' : x)}</option>`).join('')}</select><span class="field-error" data-err="region"></span></label>
     ${isNew ? ''
-      : `<label>Account access<select name="active" ${LOCKED.includes(accountStatus(r)) ? 'disabled' : ''}><option value="true">Enabled</option><option value="false" ${r.active === false ? 'selected' : ''}>Disabled</option></select></label><p class="muted">Current status: ${esc(accountStatus(r))}</p>`}`;
+      : `<label>Account access<select name="active" ${LOCKED.includes(accountStatus(r)) ? 'disabled' : ''}><option value="true">Enabled</option><option value="false" ${!r.active ? 'selected' : ''}>Disabled</option></select></label><p class="muted">Current status: ${esc(accountStatus(r))}</p>`}`;
   const tmplForm = `${field('name', 'Template name')}<label>Checklist items<span class="hint">One item per line. Saved as a draft; publication approval and version pinning need the backend workflow.</span><textarea name="items" rows="8" required>${esc(r.items || '')}</textarea><span class="field-error" data-err="items"></span></label>${r.status === 'Published' ? '<p class="notice warn">This template is published. Saving creates a new draft version and leaves the published one unchanged.</p>' : ''}`;
   const d = open(`<form class="stack" novalidate><h2 id="dlg-title">${isNew ? (isUser ? 'Invite staff member' : 'New checklist template') : (isUser ? 'Edit staff account' : 'Edit checklist template')}</h2><p role="alert" class="notice error" id="err" hidden></p>${isUser ? userForm : tmplForm}<div class="actions"><button class="primary">${isNew ? (isUser ? 'Send invitation' : 'Save draft') : 'Save changes'}</button><button type="button" id="cancel">Cancel</button></div></form>`);
   const form = d.querySelector('form');
@@ -90,7 +90,7 @@ export function edit(page, r, onSaved) {
         if (first) { first.focus(); return; }
         if (isNew) { values.active = false; values.accountStatus = 'Invitation pending'; values.invitationRequestedAt = new Date().toISOString(); }
         else {
-          values.active = values.active === undefined ? r.active : values.active === 'true';
+          values.active = values.active === undefined ? Boolean(r.active) : values.active === 'true';
           if (!LOCKED.includes(accountStatus(r))) values.accountStatus = values.active ? 'Active' : 'Inactive';
         }
         if (r.id === S.api.user.id && (!values.active || values.role !== 'Administrator')) { const err = d.querySelector('#err'); err.textContent = 'You cannot disable your own account or remove your own Administrator role.'; err.hidden = false; return; }

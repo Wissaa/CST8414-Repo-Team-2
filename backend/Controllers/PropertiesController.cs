@@ -5,7 +5,7 @@ namespace CST8414.Backend.Controllers;
 
 [ApiController]
 [Route("api/properties")]
-public class PropertiesController(DatabaseService db) : DatabaseController(db)
+public class PropertiesController(IDatabaseService db) : DatabaseController(db)
 {
     public record PropertyRequest(
         int OwnerId,

@@ -5,35 +5,54 @@ namespace CST8414.Backend.Data;
 public class SqliteDatabaseService : IDatabaseService
 {
     private readonly string _connectionString;
+    private readonly string _schemaPath;
 
-    public SqliteDatabaseService(IConfiguration configuration)
+    public SqliteDatabaseService(IConfiguration configuration, IHostEnvironment environment)
     {
-        _connectionString =
-            configuration.GetConnectionString("LocalDB")
-            ?? "Data Source=housekeeping.db;Foreign Keys=True";
+        var configured = configuration.GetConnectionString("LocalDB");
+        _connectionString = configured ?? new SqliteConnectionStringBuilder
+        {
+            DataSource = Path.Combine(environment.ContentRootPath, "housekeeping.db"),
+            ForeignKeys = true
+        }.ToString();
+
+        _schemaPath = Path.Combine(AppContext.BaseDirectory, "Database", "SQLiteSchema.sql");
     }
 
-    // Equivalent of implementing an interface in java
-    System.Data.Common.DbConnection
-        IDatabaseService.GetConnection() => GetConnection();
-    
-    public SqliteConnection GetConnection()
-    {
-        return new SqliteConnection(_connectionString);
-    }
+    System.Data.Common.DbConnection IDatabaseService.GetConnection() => GetConnection();
+
+    public SqliteConnection GetConnection() => new(_connectionString);
 
     public void Initialize()
     {
         using var connection = GetConnection();
         connection.Open();
 
-        using var command = connection.CreateCommand();
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = File.ReadAllText(_schemaPath);
+            command.ExecuteNonQuery();
+        }
 
-        command.CommandText = File.ReadAllText(
-            Path.Combine(AppContext.BaseDirectory,
-                "Database", "SQLiteSchema.sql")
-        );
+        // Existing local databases may have been created before these console fields existed.
+        EnsureColumn(connection, "AppUsers", "Region", "TEXT NOT NULL DEFAULT 'All'");
+        EnsureColumn(connection, "AppUsers", "AccountStatus", "TEXT NOT NULL DEFAULT 'Active'");
+    }
 
-        command.ExecuteNonQuery();
+    private static void EnsureColumn(SqliteConnection connection, string table, string column, string definition)
+    {
+        using var check = connection.CreateCommand();
+        check.CommandText = $"PRAGMA table_info([{table}])";
+        using var reader = check.ExecuteReader();
+        while (reader.Read())
+        {
+            if (string.Equals(reader.GetString(1), column, StringComparison.OrdinalIgnoreCase))
+                return;
+        }
+        reader.Close();
+
+        using var alter = connection.CreateCommand();
+        alter.CommandText = $"ALTER TABLE [{table}] ADD COLUMN [{column}] {definition}";
+        alter.ExecuteNonQuery();
     }
 }

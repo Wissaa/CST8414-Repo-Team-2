@@ -1,4 +1,4 @@
-// Single adapter between the UI and the backend. Contracts below are proposed, not verified.
+// Single adapter between the SuiteFlow console and its ASP.NET Core API.
 import { seed } from './data.js';
 
 const KEY = 'suiteflow-demo-v1';
@@ -7,7 +7,7 @@ export class Api {
   constructor(mode = 'demo', base = '') {
     this.mode = mode;
     this.base = base.replace(/\/$/, '');
-    this.token = null; // kept in memory only
+    this.token = null; // JWT is intentionally kept in memory only.
     this.user = null;
     this.data = seed();
     if (mode === 'demo') {
@@ -16,23 +16,40 @@ export class Api {
   }
 
   async request(path, method = 'GET', body) {
-    const r = await fetch(this.base + '/api/v1' + path, {
+    const response = await fetch(this.base + '/api/v1' + path, {
       method,
-      headers: { 'Content-Type': 'application/json', ...(this.token ? { Authorization: 'Bearer ' + this.token } : {}) },
+      headers: {
+        Accept: 'application/json',
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(this.token ? { Authorization: `Bearer ${this.token}` } : {})
+      },
       body: body === undefined ? undefined : JSON.stringify(body)
     });
-    if (!r.ok) throw Error(`API ${r.status}: ${await r.text()}`);
-    return r.status === 204 ? null : r.json();
+
+    if (!response.ok) {
+      const raw = await response.text();
+      let message = raw;
+      try {
+        const parsed = JSON.parse(raw);
+        message = parsed.message || parsed.title || raw;
+      } catch { /* response is plain text */ }
+      throw Error(`API ${response.status}: ${message || response.statusText}`);
+    }
+
+    if (response.status === 204) return null;
+    const text = await response.text();
+    return text ? JSON.parse(text) : null;
   }
 
   async login(email, password) {
     if (this.mode === 'live') {
       const result = await this.request('/auth/login', 'POST', { email, password });
-      this.token = result.accessToken;
-      this.user = result.user;
-      if (!this.token || !this.user) throw Error('Unexpected authentication contract');
+      this.token = result?.accessToken || null;
+      this.user = result?.user || null;
+      if (!this.token || !this.user) throw Error('The backend returned an unexpected login response.');
       return this.user;
     }
+
     const user = this.data.users.find(u => u.email === email && u.active && /^U[1-6]$/.test(u.id) && (!u.accountStatus || u.accountStatus === 'Active'));
     if (!user || password !== '1234') throw Error('Invalid demo credentials');
     return this.user = user;
@@ -41,15 +58,20 @@ export class Api {
   async list(name) {
     if (!this.user) throw Error('Sign in required');
     if (this.mode === 'live') {
-      const r = await this.request('/' + ({ audit: 'audit-logs', sync: 'sync/status' }[name] || name));
-      return Array.isArray(r) ? r : r.items ?? [];
+      const route = ({ audit: 'audit-logs', sync: 'sync/status' })[name] || name;
+      const result = await this.request('/' + route);
+      return Array.isArray(result) ? result : result?.items ?? [];
     }
     return structuredClone(this.data[name] || []);
   }
 
   async save(name, row) {
     if (this.user?.role !== 'Administrator') throw Error('Administrator required');
-    if (this.mode === 'live') return this.request('/' + name + (row.id ? '/' + encodeURIComponent(row.id) : ''), row.id ? 'PUT' : 'POST', row);
+    if (this.mode === 'live') {
+      const id = row.id;
+      return this.request('/' + name + (id ? '/' + encodeURIComponent(id) : ''), id ? 'PUT' : 'POST', row);
+    }
+
     const entries = this.data[name];
     const id = row.id || crypto.randomUUID();
     const i = entries.findIndex(x => x.id === id);
@@ -62,7 +84,6 @@ export class Api {
   }
 }
 
-// Human-readable summary of what changed, stored with the demo audit entry.
 function changes(before, after) {
   const skip = new Set(['id', 'invitationRequestedAt']);
   return Object.keys(after).filter(k => !skip.has(k) && String(before[k] ?? '') !== String(after[k] ?? ''))

@@ -1,114 +1,95 @@
+using System.Security.Claims;
+using System.Text;
 using CST8414.Backend.Data;
+using CST8414.Backend.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
 builder.Services.AddSingleton<DatabaseService>();
 builder.Services.AddSingleton<SqliteDatabaseService>();
-
 builder.Services.AddSingleton<IDatabaseService>(services =>
 {
     var provider = builder.Configuration["DatabaseProvider"];
-
     return provider?.ToLowerInvariant() switch
     {
-        "sqlite" => services
-            .GetRequiredService<SqliteDatabaseService>(),
-
-        _ => services
-            .GetRequiredService<DatabaseService>()
+        "sqlite" => services.GetRequiredService<SqliteDatabaseService>(),
+        _ => services.GetRequiredService<DatabaseService>()
     };
 });
 
+builder.Services.AddSingleton<PasswordService>();
+builder.Services.AddSingleton<JwtTokenService>();
+builder.Services.AddSingleton<ConsoleBootstrapper>();
+
+var jwtKey = builder.Configuration["Jwt:Key"]
+    ?? throw new InvalidOperationException("Jwt:Key must be configured.");
+if (Encoding.UTF8.GetByteCount(jwtKey) < 32)
+    throw new InvalidOperationException("Jwt:Key must be at least 32 bytes long.");
+var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "CST8414.SuiteFlow";
+var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "CST8414.SuiteFlow.Web";
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+            ValidateIssuer = true,
+            ValidIssuer = jwtIssuer,
+            ValidateAudience = true,
+            ValidAudience = jwtAudience,
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30),
+            RoleClaimType = ClaimTypes.Role,
+            NameClaimType = ClaimTypes.Name
+        };
+    });
+builder.Services.AddAuthorization();
+
 builder.Services.AddCors(options =>
 {
-    options.AddDefaultPolicy(policy =>
-    {
-        policy.AllowAnyOrigin()
-            .AllowAnyMethod()
-            .AllowAnyHeader();
-    });
+    options.AddDefaultPolicy(policy => policy
+        .WithOrigins("http://localhost:5173")
+        .AllowAnyMethod()
+        .AllowAnyHeader());
 });
-
-// This is probably a better implementation, left in the code because it could be more secure for a final implementation
-
-// builder.Services.AddCors(options =>
-// {
-//     options.AddPolicy("Frontend", policy =>
-//     {
-//         policy.WithOrigins("http://localhost:5173")
-//             .AllowAnyHeader()
-//             .AllowAnyMethod();
-//     });
-// });
 
 var app = builder.Build();
 
-app.Services
-    .GetRequiredService<SqliteDatabaseService>()
-    .Initialize();
-
-// Configure the HTTP request pipeline.
+app.Services.GetRequiredService<SqliteDatabaseService>().Initialize();
 if (app.Environment.IsDevelopment())
-{
+    await app.Services.GetRequiredService<ConsoleBootstrapper>().SeedDevelopmentAccountsAsync();
+
+if (app.Environment.IsDevelopment())
     app.MapOpenApi();
-}
 
 app.UseCors();
-
-app.UseHttpsRedirection();
-
+app.UseAuthentication();
 app.UseAuthorization();
-
 app.MapControllers();
 
 app.MapGet("/", () => "CST8414 Backend is online!");
-
-app.MapGet("/api/health", async (DatabaseService db) =>
-{
-    try
-    {
-        await using var connection = db.GetConnection();
-        await connection.OpenAsync();
-
-        return Results.Ok(new
-        {
-            status = "OK",
-            database = "Connected"
-        });
-    }
-    catch (Exception ex)
-    {
-        app.Logger.LogError(ex, "Database connection failed");
-
-        return Results.Problem(
-            "Database connection failed.");
-    }
-});
-
 app.MapGet("/api/health/sqlite", async (SqliteDatabaseService db) =>
 {
     await using var connection = db.GetConnection();
     await connection.OpenAsync();
-
     await using var command = connection.CreateCommand();
-
-    command.CommandText =
-        "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'";
-
+    command.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'";
     var count = await command.ExecuteScalarAsync();
-
-    return Results.Ok(new
-    {
-        status = "OK",
-        database = "SQLite",
-        tables = count
-    });
+    return Results.Ok(new { status = "OK", database = "SQLite", tables = count });
 });
+app.MapGet("/api/v1/health", () => Results.Ok(new
+{
+    status = "OK",
+    service = "SuiteFlow API",
+    database = "SQLite"
+}));
 
 app.Run();
