@@ -250,7 +250,13 @@ public sealed class DatabaseSyncService(
         }
 
         if (!names.SetEquals(columns.Select(c => c.Name)) || !keys.SequenceEqual(key, StringComparer.OrdinalIgnoreCase))
-            throw new InvalidOperationException($"SQLite and MySQL schemas differ for {table}.");
+            throw new InvalidOperationException(
+                $"Schema mismatch for {table}\n" +
+                $"SQLite columns: {string.Join(", ", names)}\n" +
+                $"MySQL columns: {string.Join(", ", columns.Select(c => c.Name))}\n" +
+                $"SQLite keys: {string.Join(", ", keys)}\n" +
+                $"Expected keys: {string.Join(", ", key)}\n" +
+                $"SQLite file: {connection.DataSource}");
     }
 
     private static async Task<Dictionary<string, Row>> ReadRows(

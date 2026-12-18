@@ -12,6 +12,11 @@ public class DatabaseService : IDatabaseService
             .GetConnectionString("HousekeepingDB")
             ?? throw new InvalidOperationException(
                 "Missing database connection string.");
+        
+        var settings = new MySqlConnectionStringBuilder(_connectionString);
+
+        Console.WriteLine(
+            $"Connecting to {settings.Server}:{settings.Port}/{settings.Database}");
     }
 
     // Equivalent of implementing an interface in java
