@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background_page"
+    tools:context=".DiagnosticsActivity">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <!-- Header: back button and title, same as Admin tools -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/btnBack"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/btn_back"
+                android:src="@android:drawable/ic_menu_revert"
+                app:tint="@color/text_header" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/admin_diagnostics_title"
+                    android:textColor="@color/text_header"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/admin_diagnostics_sub"
+                    android:textColor="@color/text_subtext"
+                    android:textSize="13sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Sync -->
+        <com.google.android.material.card.MaterialCardView style="@style/AdminCard">
+            <LinearLayout style="@style/AdminCardContent">
+                <TextView style="@style/AdminCardTitle" android:text="@string/diag_sync_title" />
+                <include android:id="@+id/rowLastSynced" layout="@layout/item_diag_row" />
+                <include android:id="@+id/rowPending" layout="@layout/item_diag_row" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Data on this phone: 6 tiles, 2 per row -->
+        <com.google.android.material.card.MaterialCardView style="@style/AdminCard">
+            <LinearLayout style="@style/AdminCardContent">
+                <TextView style="@style/AdminCardTitle" android:text="@string/diag_data_title" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
+                    <include android:id="@+id/tileSuites" layout="@layout/item_diag_tile"
+                        android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:layout_weight="1" android:layout_marginEnd="10dp" />
+                    <include android:id="@+id/tileTasks" layout="@layout/item_diag_tile"
+                        android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:layout_weight="1" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+                    <include android:id="@+id/tileInventory" layout="@layout/item_diag_tile"
+                        android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:layout_weight="1" android:layout_marginEnd="10dp" />
+                    <include android:id="@+id/tileOpenIssues" layout="@layout/item_diag_tile"
+                        android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:layout_weight="1" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+                    <include android:id="@+id/tileWaiting" layout="@layout/item_diag_tile"
+                        android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:layout_weight="1" android:layout_marginEnd="10dp" />
+                    <include android:id="@+id/tileReady" layout="@layout/item_diag_tile"
+                        android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:layout_weight="1" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Storage -->
+        <com.google.android.material.card.MaterialCardView style="@style/AdminCard">
+            <LinearLayout style="@style/AdminCardContent">
+                <TextView style="@style/AdminCardTitle" android:text="@string/diag_storage_title" />
+                <include android:id="@+id/rowDbFile" layout="@layout/item_diag_row" />
+                <include android:id="@+id/rowRoomVersion" layout="@layout/item_diag_row" />
+                <include android:id="@+id/rowDbSize" layout="@layout/item_diag_row" />
+                <include android:id="@+id/rowMovedFromJson" layout="@layout/item_diag_row" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- App -->
+        <com.google.android.material.card.MaterialCardView style="@style/AdminCard">
+            <LinearLayout style="@style/AdminCardContent">
+                <TextView style="@style/AdminCardTitle" android:text="@string/diag_app_title" />
+                <include android:id="@+id/rowAppVersion" layout="@layout/item_diag_row" />
+                <include android:id="@+id/rowSignedIn" layout="@layout/item_diag_row" />
+                <include android:id="@+id/rowRole" layout="@layout/item_diag_row" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:text="@string/diag_no_guest_data"
+            android:textColor="@color/text_subtext"
+            android:textSize="12sp" />
+    </LinearLayout>
+</ScrollView>

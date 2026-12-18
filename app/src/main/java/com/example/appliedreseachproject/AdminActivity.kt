@@ -1,6 +1,7 @@
 package com.example.appliedreseachproject
 
 import android.app.DatePickerDialog
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.ImageButton
@@ -28,6 +29,11 @@ class AdminActivity : AppCompatActivity() {
         setUpCard(R.id.cardTemplates, Permission.MANAGE_TEMPLATES)
         setUpCard(R.id.cardAccounts, Permission.MANAGE_ACCOUNTS)
         setUpCard(R.id.cardDiagnostics, Permission.VIEW_DIAGNOSTICS)
+
+        // Diagnostics has its own screen now
+        findViewById<View>(R.id.cardDiagnostics).setOnClickListener {
+            startActivity(Intent(this, DiagnosticsActivity::class.java))
+        }
     }
 
     private fun showSuiteSelectionDialog() {
