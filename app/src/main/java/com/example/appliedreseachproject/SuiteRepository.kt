@@ -316,6 +316,9 @@ object SuiteRepository {
     /** Every suite, in no particular order. */
     fun getAllSuites(): List<Suite> = suites.toList()
 
+    /** True once the old JSON data was copied into Room */
+    fun isMovedToRoom(): Boolean = prefs?.getBoolean(KEY_MOVED_TO_ROOM, false) ?: false
+
     /** One suite by its id, or null if it doesn't exist. */
     fun getSuiteById(id: String): Suite? {
         return suites.find { it.id == id }

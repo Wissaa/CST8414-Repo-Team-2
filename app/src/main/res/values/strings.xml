@@ -242,4 +242,33 @@
     <string name="admin_dates_sub">Set or update cleaning dates for suites</string>
     <string name="dialog_assign_date_title">Assign Date for %1$s</string>
     <string name="msg_date_updated">Scheduled date updated for %1$s</string>
+
+    <!-- Diagnostics screen -->
+    <string name="diag_sync_title">Sync</string>
+    <string name="diag_last_synced">Last synced</string>
+    <string name="diag_waiting_to_sync">Waiting to sync</string>
+    <string name="diag_data_title">Data on this phone</string>
+    <string name="diag_tile_suites">Suites</string>
+    <string name="diag_tile_tasks">Checklist tasks</string>
+    <string name="diag_tile_inventory">Inventory items</string>
+    <string name="diag_tile_open_issues">Open issues</string>
+    <string name="diag_tile_waiting">Waiting for inspection</string>
+    <string name="diag_tile_ready">Ready for arrival</string>
+    <string name="diag_storage_title">Storage</string>
+    <string name="diag_db_file">Database file</string>
+    <string name="diag_room_version">Room version</string>
+    <string name="diag_db_size">Size</string>
+    <string name="diag_size_kb">%d KB</string>
+    <string name="diag_moved_from_json">Moved from old JSON</string>
+    <string name="diag_app_title">App</string>
+    <string name="diag_version">Version</string>
+    <string name="diag_signed_in">Signed in as</string>
+    <string name="diag_role">Role</string>
+    <string name="diag_yes">Yes</string>
+    <string name="diag_no">No</string>
+    <string name="diag_no_guest_data">No guest data is shown on this screen.</string>
+    <plurals name="diag_suites">
+        <item quantity="one">%d suite</item>
+        <item quantity="other">%d suites</item>
+    </plurals>
 </resources>

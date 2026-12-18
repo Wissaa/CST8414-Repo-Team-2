@@ -72,6 +72,9 @@ object SessionManager {
         return first.replaceFirstChar { it.uppercase() }
     }
 
+    /** The signed-in email, like "admin@demo.com" */
+    fun user(context: Context): String = prefs(context).getString(KEY_USER, "") ?: ""
+
     fun lastSync(context: Context): Long = prefs(context).getLong(KEY_LAST_SYNC, 0L)
 
     fun setLastSync(context: Context, time: Long) {
