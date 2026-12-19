@@ -482,3 +482,8 @@ $RECYCLE.BIN/
 *.swp
 
 *.zip
+# Local SQLite data, including sync baselines
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
